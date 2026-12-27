@@ -3,12 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>36' × 50' G+1 House — Interactive 360° 3D Model</title>
+  <title>36' × 50' G+1 House — Physics-Accurate 360° 3D Model</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -17,7 +14,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       background: #0f172a;
       color: #f8fafc;
       user-select: none;
@@ -32,11 +29,12 @@
       cursor: grab;
     }
     #canvas-wrap:active { cursor: grabbing; }
+    #canvas-wrap.walk-mode { cursor: crosshair; }
     .glass {
-      background: rgba(15, 23, 42, 0.76);
+      background: rgba(15, 23, 42, 0.78);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.13);
     }
     .btn-pill {
       transition: all 0.18s ease;
@@ -47,22 +45,22 @@
     .btn-active {
       background: linear-gradient(135deg, #d97706, #b45309) !important;
       color: #ffffff !important;
-      border-color: rgba(251, 191, 36, 0.55) !important;
-      box-shadow: 0 4px 14px rgba(217, 119, 6, 0.35);
+      border-color: rgba(251, 191, 36, 0.6) !important;
+      box-shadow: 0 4px 14px rgba(217, 119, 6, 0.38);
     }
     .room-label {
       position: absolute;
       transform: translate(-50%, -50%);
       pointer-events: none;
-      background: rgba(15, 23, 42, 0.84);
-      border: 1px solid rgba(251, 191, 36, 0.45);
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(251, 191, 36, 0.5);
       color: #fef3c7;
       padding: 3px 8px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 600;
       white-space: nowrap;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38);
       transition: opacity 0.15s ease;
       z-index: 10;
     }
@@ -72,11 +70,28 @@
       margin-left: 4px;
       font-size: 10px;
     }
+    .col-badge {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      background: rgba(180, 50, 12, 0.92);
+      border: 1px solid rgba(253, 186, 116, 0.85);
+      color: #fff7ed;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 9px;
+      font-weight: 700;
+      white-space: nowrap;
+      z-index: 11;
+    }
     .custom-scroll::-webkit-scrollbar { width: 5px; }
     .custom-scroll::-webkit-scrollbar-track { background: transparent; }
     .custom-scroll::-webkit-scrollbar-thumb {
       background: rgba(148, 163, 184, 0.35);
       border-radius: 999px;
+    }
+    input[type="range"] {
+      accent-color: #f59e0b;
     }
   </style>
 </head>
@@ -86,37 +101,46 @@
   <div id="labels-layer" class="fixed inset-0 pointer-events-none overflow-hidden z-10"></div>
 
   <!-- Top Header Bar -->
-  <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-    <div class="glass rounded-2xl px-3.5 py-2 flex items-center gap-3 pointer-events-auto shadow-xl">
+  <header class="fixed top-2.5 left-2.5 right-2.5 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div class="glass rounded-2xl px-3 py-1.5 flex items-center gap-2.5 pointer-events-auto shadow-xl">
       <div class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400 font-bold text-xs shrink-0">
         G+1
       </div>
       <div>
-        <h1 class="text-sm font-bold tracking-tight text-white leading-tight">36' × 50' G+1 House · 360° 3D</h1>
-        <p class="text-[11px] text-slate-300 leading-tight">1,800 sq ft/floor · Low-Glass Village-Ready Edition</p>
+        <h1 class="text-xs sm:text-sm font-bold tracking-tight text-white leading-tight">36' × 50' G+1 House · Physics 3D</h1>
+        <p class="text-[10px] sm:text-[11px] text-slate-300 leading-tight">1,800 sq ft · 16 RCC Pillars (C1–C16) · Island Kitchen &amp; Dual-Entry Stairs</p>
       </div>
     </div>
 
     <!-- Right Quick Toggles -->
-    <div class="flex items-center gap-1.5 pointer-events-auto">
-      <button id="btn-autorotate" class="glass btn-pill rounded-xl px-3 py-2 text-xs font-medium text-slate-100 flex items-center gap-1.5" title="Auto-Rotate 360°">
-        <span id="dot-rotate" class="w-2 h-2 rounded-full bg-slate-400"></span>
-        <span>360° Spin</span>
+    <div class="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+      <button id="btn-walk" class="glass btn-pill rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-emerald-300 border-emerald-400/30" title="First-Person Physics Walkthrough (WASD)">
+        Walk
       </button>
-      <button id="btn-labels" class="glass btn-pill btn-active rounded-xl px-3 py-2 text-xs font-medium text-slate-100" title="Toggle Room Labels">
+      <button id="btn-doors" class="glass btn-pill rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-slate-100" title="Swing All Interior &amp; Entry Doors">
+        Doors
+      </button>
+      <button id="btn-autorotate" class="glass btn-pill rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-slate-100 flex items-center gap-1.5" title="Auto-Rotate 360°">
+        <span id="dot-rotate" class="w-2 h-2 rounded-full bg-slate-400"></span>
+        <span>360°</span>
+      </button>
+      <button id="btn-labels" class="glass btn-pill btn-active rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-slate-100" title="Toggle Room Labels">
         Labels
       </button>
-      <button id="btn-columns" class="glass btn-pill rounded-xl px-3 py-2 text-xs font-medium text-slate-100" title="Highlight 15-Column RCC Grid">
-        15-Col Grid
+      <button id="btn-columns" class="glass btn-pill rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-slate-100" title="Highlight 16-Column RCC Grid (C1–C16)">
+        16-Col Grid
       </button>
-      <button id="btn-panel-toggle" class="glass btn-pill rounded-xl px-3 py-2 text-xs font-medium text-amber-300 border-amber-400/30" title="Toggle Room Directory">
+      <button id="btn-math-toggle" class="glass btn-pill rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-sky-300 border-sky-400/30" title="Physics &amp; Engineering Math Panel">
+        Math
+      </button>
+      <button id="btn-panel-toggle" class="glass btn-pill rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-amber-300 border-amber-400/30" title="Toggle Room Directory">
         Rooms
       </button>
     </div>
   </header>
 
-  <!-- Collapsible Room Directory Panel -->
-  <aside id="room-panel" class="fixed top-16 right-3 bottom-24 w-72 max-w-[85vw] glass rounded-2xl z-20 flex flex-col overflow-hidden shadow-2xl transition-transform duration-200 translate-x-[120%]">
+  <!-- Collapsible Room Directory Panel (Right) -->
+  <aside id="room-panel" class="fixed top-16 right-2.5 bottom-24 w-72 max-w-[86vw] glass rounded-2xl z-20 flex flex-col overflow-hidden shadow-2xl transition-transform duration-200 translate-x-[120%]">
     <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
       <div>
         <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400">Exact Room Directory</h2>
@@ -134,7 +158,79 @@
 
     <div class="px-3.5 py-2.5 border-t border-white/10 bg-slate-950/40 text-[11px] text-slate-300 flex justify-between">
       <span>Footprint: <strong class="text-white">36' × 50'</strong></span>
-      <span>RCC Grid: <strong class="text-amber-300">15 Cols</strong></span>
+      <span>RCC Grid: <strong class="text-amber-300">16 Cols (9"×15")</strong></span>
+    </div>
+  </aside>
+
+  <!-- Collapsible Engineering Physics & Math Panel (Left) -->
+  <aside id="math-panel" class="fixed top-16 left-2.5 bottom-24 w-80 max-w-[88vw] glass rounded-2xl z-20 flex flex-col overflow-hidden shadow-2xl transition-transform duration-200 -translate-x-[120%]">
+    <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+      <div>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-sky-400">Physics &amp; Structural Math</h2>
+        <p class="text-[11px] text-slate-400">IS 875 Load · Blondel Stairs · Solar Engine</p>
+      </div>
+      <button id="btn-math-close" class="w-7 h-7 rounded-lg hover:bg-white/10 text-slate-300 flex items-center justify-center text-sm" aria-label="Close math panel">✕</button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto custom-scroll p-3 space-y-3 text-[11px]">
+      <!-- Real-Time Solar Physics -->
+      <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-amber-300">Solar Physics (19.88° N)</span>
+          <span id="solar-time-label" class="font-mono text-white font-semibold">16:30</span>
+        </div>
+        <input id="solar-slider" type="range" min="6" max="20" step="0.25" value="16.5" class="w-full cursor-pointer" />
+        <div class="grid grid-cols-2 gap-1.5 text-[10px] text-slate-300">
+          <div class="bg-slate-950/50 rounded-lg p-1.5">Altitude α: <strong id="solar-alt" class="text-white">--</strong></div>
+          <div class="bg-slate-950/50 rounded-lg p-1.5">Azimuth A: <strong id="solar-az" class="text-white">--</strong></div>
+          <div class="bg-slate-950/50 rounded-lg p-1.5">Color Temp: <strong id="solar-kelvin" class="text-amber-300">--</strong></div>
+          <div class="bg-slate-950/50 rounded-lg p-1.5">Shadow Ratio: <strong id="solar-shadow" class="text-sky-300">--</strong></div>
+        </div>
+      </div>
+
+      <!-- Area & Geometry Audit -->
+      <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 space-y-1.5">
+        <div class="font-semibold text-emerald-300">Exact Area Math (36'-0" × 50'-0")</div>
+        <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] text-slate-300">
+          <span>Master 1 + Dress + Bath:</span><span class="text-right font-mono text-white">288.0 sf</span>
+          <span>Master 2 + Dress + Bath:</span><span class="text-right font-mono text-white">288.0 sf</span>
+          <span>Bedroom 3 (14'×15'):</span><span class="text-right font-mono text-white">210.0 sf</span>
+          <span>Living &amp; Dining (22'×20'):</span><span class="text-right font-mono text-white">440.0 sf</span>
+          <span>Island Kitchen (14'×19'):</span><span class="text-right font-mono text-white">266.0 sf</span>
+          <span>Pooja Room (4.5'×8'):</span><span class="text-right font-mono text-white">36.0 sf</span>
+          <span>Foyer Entry (10'×8'):</span><span class="text-right font-mono text-white">80.0 sf</span>
+          <span>Entry Verandah (14.5'×6'):</span><span class="text-right font-mono text-white">87.0 sf</span>
+          <span>Staircase Tower (7.5'×14'):</span><span class="text-right font-mono text-white">105.0 sf</span>
+        </div>
+        <div class="pt-1.5 border-t border-white/10 flex justify-between font-semibold text-white">
+          <span>Verified Total Built-Up:</span>
+          <span class="font-mono text-emerald-300">1,800.0 sf (167.23 m²)</span>
+        </div>
+      </div>
+
+      <!-- Staircase Blondel Formula -->
+      <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 space-y-1">
+        <div class="font-semibold text-amber-300">Staircase Ergonomics (Blondel Law)</div>
+        <div class="text-[10px] text-slate-300 space-y-0.5 font-mono">
+          <div>Floor-to-Floor H = 11'-0" (132")</div>
+          <div>Risers N = 20 · R = 6.60" (0.55 ft)</div>
+          <div>Tread T = 10.50" (0.875 ft)</div>
+          <div>2R + T = 23.70" (Ideal: 23.5"–25")</div>
+          <div>Pitch θ = atan(R/T) = 32.15°</div>
+        </div>
+      </div>
+
+      <!-- Structural RCC Column Physics -->
+      <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 space-y-1">
+        <div class="font-semibold text-rose-300">16-Pillar RCC Structural Grid (G+1)</div>
+        <div class="text-[10px] text-slate-300 space-y-0.5">
+          <div>Columns: <strong class="text-white">C1–C16 · 9" × 15" (230 × 380 mm)</strong></div>
+          <div>Outer Masonry: <strong class="text-white">9" (0.75 ft)</strong> · Inner: <strong class="text-white">4.5" (0.375 ft)</strong></div>
+          <div>Design Load (IS 875): <strong class="text-white">DL 5.5 + LL 2.0 + Finish 1.5 kN/m²</strong></div>
+          <div>Max Tributary Axial Load (C5/C8): <strong class="text-amber-300">~218 kN (M20 / Fe500)</strong></div>
+          <div>Camera &amp; Door Motion: <strong class="text-sky-300">Critically Damped Spring (ζ = 1.0)</strong></div>
+        </div>
+      </div>
     </div>
   </aside>
 
@@ -149,20 +245,36 @@
     </div>
   </div>
 
+  <!-- Walkthrough HUD (Visible only in First-Person Physics Walk Mode) -->
+  <div id="walk-hud" class="fixed bottom-28 left-1/2 -translate-x-1/2 z-20 hidden flex-col items-center gap-2 pointer-events-auto">
+    <div class="glass rounded-xl px-3 py-1.5 text-[11px] text-emerald-200 flex items-center gap-3 shadow-xl">
+      <span>Eye Height: <strong>5'-6"</strong> · Wall Collision Active</span>
+      <span class="hidden sm:inline text-slate-400">| WASD / Arrows to Walk · Drag to Look</span>
+      <button id="btn-exit-walk" class="px-2 py-0.5 rounded-lg bg-rose-500/80 hover:bg-rose-500 text-white font-semibold text-[10px]">Exit Walk</button>
+    </div>
+    <!-- Touch / Click D-Pad -->
+    <div class="flex items-center gap-1.5 sm:hidden">
+      <button data-walk="left" class="walk-pad glass w-10 h-10 rounded-xl text-sm font-bold">←</button>
+      <button data-walk="fwd" class="walk-pad glass w-10 h-10 rounded-xl text-sm font-bold">↑</button>
+      <button data-walk="back" class="walk-pad glass w-10 h-10 rounded-xl text-sm font-bold">↓</button>
+      <button data-walk="right" class="walk-pad glass w-10 h-10 rounded-xl text-sm font-bold">→</button>
+    </div>
+  </div>
+
   <!-- Bottom Control Dock -->
-  <footer class="fixed bottom-3 left-3 right-3 z-20 flex flex-col items-center gap-2 pointer-events-none">
+  <footer class="fixed bottom-2.5 left-2.5 right-2.5 z-20 flex flex-col items-center gap-1.5 pointer-events-none">
     <!-- Floor & Lighting Row -->
     <div class="flex flex-wrap items-center justify-center gap-1.5 pointer-events-auto">
       <div class="glass rounded-2xl p-1 flex items-center gap-1 shadow-xl">
-        <button data-mode="full" class="mode-btn btn-pill btn-active rounded-xl px-2.5 py-1.5 text-[11px] font-semibold">Full G+1</button>
+        <button data-mode="ground-cut" class="mode-btn btn-pill btn-active rounded-xl px-2.5 py-1.5 text-[11px] font-semibold">Ground Plan 3D</button>
+        <button data-mode="full" class="mode-btn btn-pill rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-slate-200">Full G+1</button>
         <button data-mode="first-cut" class="mode-btn btn-pill rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-slate-200">1st Floor Open</button>
-        <button data-mode="ground-cut" class="mode-btn btn-pill rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-slate-200">Ground Cutaway</button>
         <button data-mode="exploded" class="mode-btn btn-pill rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-slate-200">Exploded G+1</button>
       </div>
 
       <div class="glass rounded-2xl p-1 flex items-center gap-1 shadow-xl">
-        <button data-light="twilight" class="light-btn btn-pill btn-active rounded-xl px-2.5 py-1.5 text-[11px] font-semibold">Twilight</button>
-        <button data-light="day" class="light-btn btn-pill rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-slate-200">Day</button>
+        <button data-light="day" class="light-btn btn-pill btn-active rounded-xl px-2.5 py-1.5 text-[11px] font-semibold">Day</button>
+        <button data-light="twilight" class="light-btn btn-pill rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-slate-200">Twilight</button>
         <button data-light="night" class="light-btn btn-pill rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-slate-200">Night</button>
       </div>
     </div>
@@ -170,32 +282,46 @@
     <!-- Camera Presets Row -->
     <div class="glass rounded-2xl p-1 flex flex-wrap items-center justify-center gap-1 pointer-events-auto shadow-xl">
       <button data-cam="iso" class="cam-btn btn-pill btn-active rounded-xl px-2.5 py-1.5 text-[11px] font-semibold">3D Iso</button>
+      <button data-cam="plan" class="cam-btn btn-pill rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-slate-200">Top Plan</button>
       <button data-cam="front" class="cam-btn btn-pill rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-slate-200">Front (36')</button>
       <button data-cam="right" class="cam-btn btn-pill rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-slate-200">Right (50')</button>
       <button data-cam="left" class="cam-btn btn-pill rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-slate-200">Left (50')</button>
       <button data-cam="rear" class="cam-btn btn-pill rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-slate-200">Rear (36')</button>
-      <button data-cam="top" class="cam-btn btn-pill rounded-xl px-2.5 py-1.5 text-[11px] font-medium text-slate-200">Top Aerial</button>
-      <span class="hidden sm:inline text-[10px] text-slate-400 px-2 border-l border-white/10">Drag: Rotate · Scroll: Zoom · Right-Drag: Pan</span>
+      <span class="hidden md:inline text-[10px] text-slate-400 px-2 border-l border-white/10">Drag: Rotate · Scroll: Zoom · Right-Drag: Pan</span>
     </div>
   </footer>
 
   <script>
     (function () {
       // =========================================================================
-      // 1. EXACT SHEET 3 & SHEET 4 ROOM DATA (1 Three.js unit = 1 foot)
-      // X: -18 (Left) to +18 (Right) = 36'-0"
-      // Z: -25 (Rear) to +25 (Front) = 50'-0"
+      // 1. EXACT UPDATED GROUND FLOOR BLUEPRINT & FIRST FLOOR DATA
+      //    Coordinate System: 1 Three.js unit = 1.000 foot (0.3048 m)
+      //    X: -18.0 (Left) to +18.0 (Right)  => Total Width = 36'-0"
+      //    Z: -25.0 (Rear) to +25.0 (Front)  => Total Depth = 50'-0"
+      //    Outer Wall = 9" (0.75 ft), Inner Wall = 4.5" (0.375 ft)
+      //    16 RCC Pillars (C1–C16) = 9" × 15" (0.75 ft × 1.25 ft)
       // =========================================================================
+      const OW = 0.75;   // 9" outer wall
+      const IW = 0.375;  // 4.5" inner wall
+      const PLINTH_H = 1.5;
+      const GF_H = 10.5;
+      const SLAB_T = 0.5;
+      const GF_TOP = PLINTH_H + GF_H; // 12.0 ft
+      const FF_BASE = GF_TOP + SLAB_T; // 12.5 ft (Floor-to-Floor = 11.0 ft = 132")
+      const FF_H = 10.2;
+      const FF_TOP = FF_BASE + FF_H; // 22.7 ft
+
       const ROOMS = {
         ground: [
-          { id: 'master1', name: 'Master Bed 1', dims: "12'-0\" × 15'-0\" (180 sf)", extra: 'Plus Dress 1 (6×5) & Bath 1 (6×10)', x: -6, y: 5, z: -17.5, cam: [-22, 24, -36] },
-          { id: 'master2', name: 'Master Bed 2', dims: "12'-0\" × 15'-0\" (180 sf)", extra: 'Plus Dress 2 (6×5) & Bath 2 (6×10)', x: 6, y: 5, z: -17.5, cam: [22, 24, -36] },
-          { id: 'bed3', name: 'Bedroom 3 + Bath 3', dims: "11'-0\" × 14'-0\" + 5.5' × 14'", extra: '231.0 sq ft total suite', x: -7, y: 5, z: -3, cam: [-32, 26, -6] },
-          { id: 'living', name: 'Grand Living & Dining', dims: "19'-6\" × 19'-0\" (370.5 sf)", extra: 'Twin grilled windows with chajja shade', x: 8.25, y: 5, z: -0.5, cam: [36, 24, 4] },
-          { id: 'kitchen', name: 'Kitchen, Store & Wash', dims: "11'×21' + 5.5'×7' + 5.5'×14'", extra: '346.5 sq ft front-left zone', x: -7, y: 5, z: 14.5, cam: [-28, 24, 34] },
-          { id: 'foyer', name: 'Foyer & Verandah', dims: "5.5'×10' + 5.5'×6' (88 sf)", extra: 'Main teak double-door entry', x: 1.25, y: 5, z: 17, cam: [2, 20, 42] },
-          { id: 'pooja', name: 'Pooja Room & Planter', dims: "6.5'×12' + 6.5'×4' (104 sf)", extra: 'Front-center-right sacred nook', x: 7.25, y: 5, z: 15, cam: [12, 22, 40] },
-          { id: 'stairs_gf', name: 'Staircase Tower', dims: "7'-6\" × 16'-0\" (120 sf)", extra: 'Masonry tower with jaali & narrow window', x: 14.25, y: 9, z: 17, cam: [34, 20, 38] }
+          { id: 'master1', name: 'Master Bedroom 1', dims: "13'-0\" × 16'-0\" (208 sf)", extra: "Plus Dress 1 (5'×6') & Bath 1 (5'×10') · Door D1 (3'-4\")", x: -6.5, y: 5, z: -17.0, cam: [-16, 26, -34] },
+          { id: 'master2', name: 'Master Bedroom 2', dims: "13'-0\" × 16'-0\" (208 sf)", extra: "Plus Dress 2 (5'×6') & Bath 2 (5'×10') · Door D2 (3'-4\")", x: 6.5, y: 5, z: -17.0, cam: [16, 26, -34] },
+          { id: 'bed3', name: 'Bedroom 3', dims: "14'-0\" × 15'-0\" (210 sf)", extra: "Middle-left suite with study desk & Door D3 (3'-6\")", x: -11.0, y: 5, z: -1.5, cam: [-32, 26, -2] },
+          { id: 'living', name: 'Grand Living & Dining', dims: "22'-0\" × 20'-0\" (440 sf)", extra: "520 sf incl. Foyer · L-Sofa, TV wall & 6-seat Dining", x: 7.0, y: 5, z: 1.0, cam: [32, 26, 8] },
+          { id: 'kitchen', name: 'Island Kitchen', dims: "14'-0\" × 19'-0\" (266 sf)", extra: "Central Granite Island + 3 stools · 4'-0\" Arch to Hall", x: -11.0, y: 5, z: 15.5, cam: [-28, 25, 34] },
+          { id: 'pooja', name: 'Pooja Room', dims: "4'-6\" × 8'-0\" (36 sf)", extra: "Central-left sacred mandir opening to Foyer", x: -1.75, y: 5, z: 15.0, cam: [-4, 20, 32] },
+          { id: 'foyer', name: 'Foyer Entry', dims: "10'-0\" × 8'-0\" (80 sf)", extra: "4'-0\" Main teak double door + twin side windows", x: 5.5, y: 5, z: 15.0, cam: [6, 20, 36] },
+          { id: 'verandah', name: 'Entry Verandah', dims: "14'-6\" × 6'-0\" (87 sf)", extra: "Recessed stone porch with 4 planters & wide steps", x: 3.25, y: 4, z: 22.0, cam: [3, 18, 42] },
+          { id: 'stairs_gf', name: 'Staircase Tower', dims: "7'-6\" × 14'-0\" (105 sf)", extra: "Dual-entry dog-leg stairs (20 risers × 6.6\", θ=32.15°)", x: 14.25, y: 7, z: 18.0, cam: [34, 22, 36] }
         ],
         first: [
           { id: 'movie', name: 'Private Movie Room', dims: "14'-0\" × 16'-0\" (224 sf)", extra: 'Pukka RCC acoustic home theater', x: 11, y: 17.5, z: 3, cam: [36, 32, 16] },
@@ -208,34 +334,35 @@
         ]
       };
 
-      // 15-Column Structural Grid (Sheet 3 exact black squares)
-      const COLUMN_COORDS = [
-        // Rear line z = -24.6
-        [-17.6, -24.6], [-12.0, -24.6], [0.0, -24.6], [12.0, -24.6], [17.6, -24.6],
-        // Upper-mid line z = -10.0
-        [-17.6, -10.0], [-1.5, -10.0], [10.5, -10.0], [17.6, -10.0],
-        // Lower-mid line z = +9.0
-        [-17.6, 9.0], [-1.5, 9.0], [10.5, 9.0], [17.6, 9.0],
-        // Front line z = +24.6
-        [-17.6, 24.6], [-1.5, 24.6], [10.5, 24.6], [17.6, 24.6]
-      ];
-      // Strictly 15 primary structural columns matching Sheet 3 grid intersections
-      const PRIMARY_15_COLS = [
-        [-17.6, -24.6], [0.0, -24.6], [17.6, -24.6],
-        [-17.6, -10.0], [-1.5, -10.0], [10.5, -10.0], [17.6, -10.0],
-        [-17.6, 9.0],   [-1.5, 9.0],   [10.5, 9.0],   [17.6, 9.0],
-        [-17.6, 24.6],  [-1.5, 24.6],  [10.5, 24.6],  [17.6, 24.6]
+      // Exact 16 RCC Pillars (C1–C16): 9" × 15" (0.75 ft × 1.25 ft) matching 2D Blueprint
+      const PILLARS_16 = [
+        { id: 'C1',  x: -17.625, z: -24.625, rot: 0 },
+        { id: 'C2',  x:   0.0,   z: -24.625, rot: 0 },
+        { id: 'C3',  x:  17.625, z: -24.625, rot: 0 },
+        { id: 'C4',  x: -17.625, z:  -9.0,   rot: 0 },
+        { id: 'C5',  x:   0.0,   z:  -9.0,   rot: 0 },
+        { id: 'C6',  x:  17.625, z:  -9.0,   rot: 0 },
+        { id: 'C7',  x: -17.625, z:   6.0,   rot: 0 },
+        { id: 'C8',  x:  -4.0,   z:   6.0,   rot: 0 },
+        { id: 'C9',  x:  17.625, z:   6.0,   rot: 0 },
+        { id: 'C10', x: -17.625, z:  11.0,   rot: 0 },
+        { id: 'C11', x:  10.5,   z:  11.0,   rot: 0 },
+        { id: 'C12', x:  17.625, z:  11.0,   rot: 0 },
+        { id: 'C13', x: -17.625, z:  24.625, rot: 0 },
+        { id: 'C14', x:  -4.0,   z:  24.625, rot: 0 },
+        { id: 'C15', x:  10.5,   z:  24.625, rot: 0 },
+        { id: 'C16', x:  17.625, z:  24.625, rot: 0 }
       ];
 
       // =========================================================================
-      // 2. THREE.JS SCENE, RENDERER & LIGHTING SETUP
+      // 2. THREE.JS SCENE, RENDERER & PHYSICALLY BASED LIGHTING
       // =========================================================================
       const container = document.getElementById('canvas-wrap');
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x1e293b);
-      scene.fog = new THREE.FogExp2(0x283548, 0.0032);
+      scene.background = new THREE.Color(0x8ec5ea);
+      scene.fog = new THREE.FogExp2(0xc8dff0, 0.0022);
 
-      const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.5, 500);
+      const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.3, 500);
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
@@ -243,29 +370,27 @@
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.18;
+      renderer.toneMappingExposure = 1.12;
       container.appendChild(renderer.domElement);
 
-      // Procedural Photorealistic Sky Dome (fast & GPU-friendly)
-
+      // Procedural Sky Dome
       function createSkyTexture(mode) {
         const c = document.createElement('canvas');
         c.width = 512; c.height = 256;
         const ctx = c.getContext('2d');
         const g = ctx.createLinearGradient(0, 0, 0, 256);
         if (mode === 'day') {
-          g.addColorStop(0.0, '#1d4ed8');
-          g.addColorStop(0.32, '#60a5fa');
-          g.addColorStop(0.52, '#dbeafe');
-          g.addColorStop(0.60, '#e2e8f0');
-          g.addColorStop(1.0, '#64748b');
+          g.addColorStop(0.0, '#1e40af');
+          g.addColorStop(0.30, '#60a5fa');
+          g.addColorStop(0.50, '#dbeafe');
+          g.addColorStop(0.60, '#f1f5f9');
+          g.addColorStop(1.0, '#94a3b8');
         } else if (mode === 'night') {
           g.addColorStop(0.0, '#020617');
-          g.addColorStop(0.38, '#0f172a');
-          g.addColorStop(0.54, '#1e293b');
+          g.addColorStop(0.40, '#0f172a');
+          g.addColorStop(0.55, '#1e293b');
           g.addColorStop(1.0, '#090d16');
         } else {
-          // Golden Twilight Architectural Sky
           g.addColorStop(0.0, '#0f172a');
           g.addColorStop(0.28, '#1e3a5f');
           g.addColorStop(0.44, '#6b4c6e');
@@ -277,22 +402,21 @@
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, 512, 256);
 
-        // Soft volumetric clouds or stars
         if (mode === 'night') {
           for (let i = 0; i < 420; i++) {
-            const x = Math.random() * 256;
+            const x = Math.random() * 512;
             const y = Math.random() * 120;
-            const r = Math.random() * 1.3 + 0.3;
+            const r = Math.random() * 1.2 + 0.3;
             ctx.fillStyle = `rgba(255,255,255,${0.3 + Math.random() * 0.7})`;
             ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
           }
         } else {
-          const cloudColor = mode === 'day' ? 'rgba(255,255,255,0.28)' : 'rgba(253,186,116,0.16)';
-          for (let i = 0; i < 42; i++) {
-            const cx = Math.random() * 256;
-            const cy = 45 + Math.random() * 78;
-            const rx = 28 + Math.random() * 60;
-            const ry = 5 + Math.random() * 12;
+          const cloudColor = mode === 'day' ? 'rgba(255,255,255,0.28)' : 'rgba(253,186,116,0.18)';
+          for (let i = 0; i < 40; i++) {
+            const cx = Math.random() * 512;
+            const cy = 42 + Math.random() * 76;
+            const rx = 28 + Math.random() * 64;
+            const ry = 5 + Math.random() * 11;
             const cg = ctx.createRadialGradient(cx, cy, 4, cx, cy, rx);
             cg.addColorStop(0, cloudColor);
             cg.addColorStop(1, 'rgba(255,255,255,0)');
@@ -311,40 +435,37 @@
       const skyDome = new THREE.Mesh(skyGeo, skyMat);
       scene.add(skyDome);
 
-      function updateSkyEnvironment(mode) {
-        const tex = createSkyTexture(mode);
-        skyMat.map = tex;
-        skyMat.needsUpdate = true;
+      const skyCache = {
+        day: createSkyTexture('day'),
+        twilight: createSkyTexture('twilight'),
+        night: createSkyTexture('night')
+      };
 
-      }
-
-      // Lights
-      const hemiLight = new THREE.HemisphereLight(0xffeedd, 0x1e293b, 0.65);
+      const hemiLight = new THREE.HemisphereLight(0xfff7ed, 0x334155, 0.85);
       scene.add(hemiLight);
 
-      const sunLight = new THREE.DirectionalLight(0xffcf99, 1.35);
-      sunLight.position.set(-48, 52, 46);
+      const sunLight = new THREE.DirectionalLight(0xfff5e4, 1.55);
+      sunLight.position.set(-42, 62, 46);
       sunLight.castShadow = true;
       sunLight.shadow.mapSize.width = 2048;
       sunLight.shadow.mapSize.height = 2048;
       sunLight.shadow.camera.near = 10;
-      sunLight.shadow.camera.far = 180;
-      const d = 55;
-      sunLight.shadow.camera.left = -d;
-      sunLight.shadow.camera.right = d;
-      sunLight.shadow.camera.top = d;
-      sunLight.shadow.camera.bottom = -d;
-      sunLight.shadow.bias = -0.0005;
+      sunLight.shadow.camera.far = 190;
+      const sd = 52;
+      sunLight.shadow.camera.left = -sd;
+      sunLight.shadow.camera.right = sd;
+      sunLight.shadow.camera.top = sd;
+      sunLight.shadow.camera.bottom = -sd;
+      sunLight.shadow.bias = -0.0004;
       scene.add(sunLight);
 
-      const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.45);
-      fillLight.position.set(45, 28, -42);
+      const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.42);
+      fillLight.position.set(45, 30, -40);
       scene.add(fillLight);
 
-      // Warm architectural point lights (glow strongly in Twilight & Night)
       const warmLights = [];
-      function addWarmLight(x, y, z, intensity, distance) {
-        const pt = new THREE.PointLight(0xffb86c, intensity, distance, 1.7);
+      function addWarmLight(x, y, z, intensity, distance, colorHex = 0xffbe73) {
+        const pt = new THREE.PointLight(colorHex, intensity, distance, 1.65);
         pt.position.set(x, y, z);
         scene.add(pt);
         warmLights.push({ light: pt, baseIntensity: intensity });
@@ -352,52 +473,67 @@
       }
 
       // =========================================================================
-      // 3. PROCEDURAL TEXTURES & MATERIALS
+      // 3. PROCEDURAL PBR TEXTURES & REALISTIC MATERIALS
       // =========================================================================
-      function makeNoiseTexture(baseHex, variance, repeatX, repeatY, stripes) {
+      function makeNoiseTexture(baseHex, variance, repeatX, repeatY, kind) {
         const c = document.createElement('canvas');
-        c.width = 256;
-        c.height = 256;
+        c.width = 256; c.height = 256;
         const ctx = c.getContext('2d');
         ctx.fillStyle = baseHex;
         ctx.fillRect(0, 0, 256, 256);
 
-        if (stripes === 'wood') {
+        if (kind === 'wood') {
           for (let i = 0; i < 128; i++) {
-            const v = Math.sin(i * 0.45) * 14 + (Math.random() - 0.5) * 10;
-            ctx.fillStyle = v > 0 ? `rgba(255,215,170,${0.03 + Math.abs(v) * 0.003})` : `rgba(30,15,5,${0.05 + Math.abs(v) * 0.004})`;
-            ctx.fillRect(0, i * 4, 512, 4);
+            const v = Math.sin(i * 0.42) * 14 + (Math.random() - 0.5) * 10;
+            ctx.fillStyle = v > 0 ? `rgba(255,215,170,${0.03 + Math.abs(v) * 0.003})` : `rgba(28,14,5,${0.05 + Math.abs(v) * 0.004})`;
+            ctx.fillRect(0, i * 2, 256, 2);
           }
-          for (let i = 0; i < 12; i++) {
-            ctx.fillStyle = 'rgba(20,10,4,0.28)';
-            ctx.fillRect(0, i * 42.6, 512, 2);
+          for (let i = 0; i < 8; i++) {
+            ctx.fillStyle = 'rgba(20,10,4,0.24)';
+            ctx.fillRect(0, i * 32, 256, 1.5);
           }
-        } else if (stripes === 'stone') {
+        } else if (kind === 'stone') {
           ctx.fillStyle = '#1f242c';
           ctx.fillRect(0, 0, 256, 256);
           for (let y = 0; y < 256; y += 16) {
-            const offset = ((y / 22) % 2) * 38;
+            const offset = ((y / 16) % 2) * 24;
             for (let x = -32; x < 256; x += 48) {
-              const w = 68 + Math.floor(Math.random() * 10);
-              const shade = Math.floor(Math.random() * 34) - 17;
+              const w = 46;
+              const shade = Math.floor(Math.random() * 28) - 14;
               ctx.fillStyle = `rgb(${58 + shade},${62 + shade},${70 + shade})`;
-              ctx.fillRect(x + offset + 2, y + 2, w - 3, 18);
+              ctx.fillRect(x + offset + 1, y + 1, w - 2, 14);
               ctx.fillStyle = `rgba(255,255,255,${0.03 + Math.random() * 0.04})`;
-              ctx.fillRect(x + offset + 2, y + 2, w - 3, 4);
+              ctx.fillRect(x + offset + 1, y + 1, w - 2, 3);
             }
           }
-        } else if (stripes === 'paver') {
+        } else if (kind === 'granite') {
+          for (let i = 0; i < 2400; i++) {
+            const pick = Math.random();
+            ctx.fillStyle = pick > 0.65 ? 'rgba(220,218,215,0.22)' : pick > 0.3 ? 'rgba(30,30,34,0.35)' : 'rgba(120,118,115,0.25)';
+            ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+          }
+        } else if (kind === 'verandah') {
+          ctx.fillStyle = '#a89a8c';
+          ctx.fillRect(0, 0, 256, 256);
+          for (let y = 0; y < 256; y += 32) {
+            for (let x = 0; x < 256; x += 32) {
+              const s = Math.floor(Math.random() * 18) - 9;
+              ctx.fillStyle = `rgb(${182 + s},${169 + s},${154 + s})`;
+              ctx.fillRect(x + 1, y + 1, 30, 30);
+            }
+          }
+        } else if (kind === 'paver') {
           ctx.fillStyle = '#3f4752';
           ctx.fillRect(0, 0, 256, 256);
           for (let y = 0; y < 256; y += 24) {
-            const off = ((y / 32) % 2) * 32;
+            const off = ((y / 24) % 2) * 24;
             for (let x = -24; x < 256; x += 48) {
-              const s = Math.floor(Math.random() * 20) - 10;
+              const s = Math.floor(Math.random() * 18) - 9;
               ctx.fillStyle = `rgb(${102 + s},${106 + s},${112 + s})`;
-              ctx.fillRect(x + off + 2, y + 2, 60, 28);
+              ctx.fillRect(x + off + 1, y + 1, 46, 22);
             }
           }
-        } else if (stripes === 'grass') {
+        } else if (kind === 'grass') {
           for (let i = 0; i < 1600; i++) {
             const g = 75 + Math.floor(Math.random() * 55);
             const r = 34 + Math.floor(Math.random() * 28);
@@ -405,17 +541,26 @@
             ctx.fillStyle = `rgba(${r},${g},${b},0.65)`;
             ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 6);
           }
-        } else if (stripes === 'tile') {
-          for (let i = 0; i < 600; i++) {
-            const a = Math.random() * 0.035;
-            ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(60,55,50,${a})`;
+        } else if (kind === 'tile') {
+          for (let i = 0; i < 650; i++) {
+            const a = Math.random() * 0.032;
+            ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(80,72,62,${a})`;
             ctx.fillRect(Math.random() * 256, Math.random() * 256, 6, 6);
           }
-          ctx.strokeStyle = 'rgba(100,95,90,0.22)';
-          ctx.lineWidth = 2;
+          ctx.strokeStyle = 'rgba(120,112,102,0.22)';
+          ctx.lineWidth = 1.5;
           for (let i = 0; i <= 256; i += 64) {
-            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+          }
+        } else if (kind === 'rug') {
+          for (let y = 0; y < 256; y += 4) {
+            ctx.fillStyle = y % 8 === 0 ? 'rgba(255,250,242,0.16)' : 'rgba(90,78,66,0.12)';
+            ctx.fillRect(0, y, 256, 2);
+          }
+          for (let x = 0; x < 256; x += 6) {
+            ctx.fillStyle = 'rgba(130,115,100,0.08)';
+            ctx.fillRect(x, 0, 2, 256);
           }
         } else {
           for (let i = 0; i < 1400; i++) {
@@ -432,40 +577,61 @@
         return tex;
       }
 
-      const stuccoTex = makeNoiseTexture('#efeae0', 0.045, 5, 5);
+      const stuccoTex = makeNoiseTexture('#f1ece3', 0.04, 5, 5);
       const stoneTex = makeNoiseTexture('#3c424d', 0.08, 3, 2, 'stone');
-      const woodTex = makeNoiseTexture('#8b5127', 0.06, 2, 2, 'wood');
+      const woodTex = makeNoiseTexture('#8b542c', 0.06, 2, 2, 'wood');
+      const darkWoodTex = makeNoiseTexture('#5c341b', 0.06, 2, 2, 'wood');
       const deckTex = makeNoiseTexture('#7a4522', 0.06, 4, 6, 'wood');
+      const graniteTex = makeNoiseTexture('#484644', 0.06, 3, 3, 'granite');
+      const darkGraniteTex = makeNoiseTexture('#2b2d30', 0.06, 2, 4, 'granite');
       const paverTex = makeNoiseTexture('#646b74', 0.05, 8, 10, 'paver');
       const grassTex = makeNoiseTexture('#2f5e35', 0.08, 18, 18, 'grass');
+      const rugTex = makeNoiseTexture('#c9bba7', 0.05, 3, 3, 'rug');
 
       const MAT = {
-        stucco: new THREE.MeshStandardMaterial({ map: stuccoTex, bumpMap: stuccoTex, bumpScale: 0.06, roughness: 0.88, metalness: 0.02 }),
-        innerWall: new THREE.MeshStandardMaterial({ color: 0xf6f2ea, roughness: 0.92 }),
-        stone: new THREE.MeshStandardMaterial({ map: stoneTex, bumpMap: stoneTex, bumpScale: 0.22, roughness: 0.84, metalness: 0.06 }),
-        wood: new THREE.MeshStandardMaterial({ map: woodTex, bumpMap: woodTex, bumpScale: 0.09, roughness: 0.58, metalness: 0.06 }),
+        stucco: new THREE.MeshStandardMaterial({ map: stuccoTex, bumpMap: stuccoTex, bumpScale: 0.05, roughness: 0.88, metalness: 0.02 }),
+        innerWall: new THREE.MeshStandardMaterial({ color: 0xf7f4ee, roughness: 0.90 }),
+        wallCap: new THREE.MeshStandardMaterial({ color: 0xd6d0c4, roughness: 0.82 }),
+        stone: new THREE.MeshStandardMaterial({ map: stoneTex, bumpMap: stoneTex, bumpScale: 0.2, roughness: 0.84, metalness: 0.06 }),
+        wood: new THREE.MeshStandardMaterial({ map: woodTex, bumpMap: woodTex, bumpScale: 0.08, roughness: 0.54, metalness: 0.06 }),
+        darkWood: new THREE.MeshStandardMaterial({ map: darkWoodTex, bumpMap: darkWoodTex, bumpScale: 0.08, roughness: 0.48, metalness: 0.08 }),
         woodDeck: new THREE.MeshStandardMaterial({ map: deckTex, bumpMap: deckTex, bumpScale: 0.1, roughness: 0.65, metalness: 0.05 }),
-        marble: new THREE.MeshStandardMaterial({ map: makeNoiseTexture('#ebe3d5', 0.03, 6, 8, 'tile'), roughness: 0.18, metalness: 0.08 }),
+        marble: new THREE.MeshStandardMaterial({ map: makeNoiseTexture('#f2ebe0', 0.025, 9, 12, 'tile'), roughness: 0.20, metalness: 0.06 }),
+        verandahTile: new THREE.MeshStandardMaterial({ map: makeNoiseTexture('#b8a898', 0.04, 4, 2, 'verandah'), roughness: 0.72 }),
         terraceTile: new THREE.MeshStandardMaterial({ map: makeNoiseTexture('#757c87', 0.04, 6, 8, 'tile'), roughness: 0.78 }),
-        bathTile: new THREE.MeshStandardMaterial({ map: makeNoiseTexture('#dcd8d4', 0.03, 3, 3, 'tile'), roughness: 0.3 }),
+        bathTile: new THREE.MeshStandardMaterial({ map: makeNoiseTexture('#e2e6ea', 0.025, 3, 5, 'tile'), roughness: 0.28 }),
+        granite: new THREE.MeshStandardMaterial({ map: graniteTex, roughness: 0.22, metalness: 0.14 }),
+        darkGranite: new THREE.MeshStandardMaterial({ map: darkGraniteTex, roughness: 0.18, metalness: 0.16 }),
+        ceramic: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.14, metalness: 0.05 }),
+        steel: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.24, metalness: 0.85 }),
+        brass: new THREE.MeshStandardMaterial({ color: 0xd4a037, roughness: 0.28, metalness: 0.82 }),
         darkMetal: new THREE.MeshStandardMaterial({ color: 0x1b2028, roughness: 0.32, metalness: 0.78 }),
-        glass: new THREE.MeshPhysicalMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.36, roughness: 0.06, metalness: 0.18, envMapIntensity: 1.4, side: THREE.DoubleSide }),
-        glassRailing: new THREE.MeshPhysicalMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.38, roughness: 0.05, metalness: 0.18, side: THREE.DoubleSide }),
-        frostedGlass: new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.18, transparent: true, opacity: 0.76, roughness: 0.45 }),
+        glass: new THREE.MeshPhysicalMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.34, roughness: 0.06, metalness: 0.15, side: THREE.DoubleSide }),
+        frostedGlass: new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.16, transparent: true, opacity: 0.76, roughness: 0.45 }),
         grass: new THREE.MeshStandardMaterial({ map: grassTex, bumpMap: grassTex, bumpScale: 0.12, roughness: 0.96 }),
         paver: new THREE.MeshStandardMaterial({ map: paverTex, bumpMap: paverTex, bumpScale: 0.08, roughness: 0.82 }),
         foliage: new THREE.MeshStandardMaterial({ color: 0x2f6b36, roughness: 0.85 }),
         flower: new THREE.MeshStandardMaterial({ color: 0xd946ef, roughness: 0.7 }),
-        sofa: new THREE.MeshStandardMaterial({ color: 0xd6c7b2, roughness: 0.88 }),
+        sofa: new THREE.MeshStandardMaterial({ color: 0xdfd6c7, roughness: 0.90 }),
+        cushion: new THREE.MeshStandardMaterial({ color: 0xb59b7d, roughness: 0.88 }),
+        rug: new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.96 }),
         leather: new THREE.MeshStandardMaterial({ color: 0x7c3f1d, roughness: 0.5 }),
-        bedSheet: new THREE.MeshStandardMaterial({ color: 0xe7dfd5, roughness: 0.9 }),
+        bedSheet: new THREE.MeshStandardMaterial({ color: 0xf0ebe3, roughness: 0.92 }),
+        duvet: new THREE.MeshStandardMaterial({ color: 0xc8b8a2, roughness: 0.90 }),
+        curtain: new THREE.MeshStandardMaterial({ color: 0xd6cab8, roughness: 0.92 }),
         carpet: new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.98 }),
         screen: new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x1d4ed8, emissiveIntensity: 0.85, roughness: 0.2 }),
+        tvDark: new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.18, metalness: 0.35 }),
         glowWarm: new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 1.6 }),
-        colHighlight: new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.85, transparent: true, opacity: 0.92 })
+        colHighlight: new THREE.MeshStandardMaterial({ color: 0xc2410c, emissive: 0xea580c, emissiveIntensity: 0.75, transparent: true, opacity: 0.92 })
       };
 
-      // Helper to create positioned box
+      // =========================================================================
+      // 4. GEOMETRY HELPERS + COLLISION AABB REGISTRY + HINGED DOOR ENGINE
+      // =========================================================================
+      const colliders = []; // { minX, maxX, minZ, maxZ } for Ground Floor walkthrough physics
+      const hingedDoors = []; // { pivot, closedRot, openRot, angle, vel }
+
       function box(parent, w, h, d, x, y, z, mat, cast = true, receive = true) {
         const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
         m.position.set(x, y, z);
@@ -475,11 +641,11 @@
         return m;
       }
 
-      // Helper for wall segment from (x1,z1) to (x2,z2)
-      function wall(parent, x1, z1, x2, z2, yBottom, height, thickness, mat) {
+      function wall(parent, x1, z1, x2, z2, yBottom, height, thickness, mat, addCollider = false) {
         const dx = x2 - x1;
         const dz = z2 - z1;
         const len = Math.hypot(dx, dz);
+        if (len < 0.01) return null;
         const cx = (x1 + x2) / 2;
         const cz = (z1 + z2) / 2;
         const mesh = new THREE.Mesh(new THREE.BoxGeometry(len, height, thickness), mat);
@@ -488,36 +654,96 @@
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         parent.add(mesh);
+
+        if (addCollider && yBottom <= PLINTH_H + 0.5 && height >= 4.0) {
+          const halfT = thickness / 2 + 0.15;
+          if (Math.abs(dx) >= Math.abs(dz)) {
+            colliders.push({
+              minX: Math.min(x1, x2) - 0.15,
+              maxX: Math.max(x1, x2) + 0.15,
+              minZ: cz - halfT,
+              maxZ: cz + halfT
+            });
+          } else {
+            colliders.push({
+              minX: cx - halfT,
+              maxX: cx + halfT,
+              minZ: Math.min(z1, z2) - 0.15,
+              maxZ: Math.max(z1, z2) + 0.15
+            });
+          }
+        }
         return mesh;
+      }
+
+      // Physically hinged door leaf with brass lever handle & frame
+      function addHingedDoor(parent, hingeX, hingeZ, width, height, baseRotY, swingRad, mat = MAT.wood) {
+        const pivot = new THREE.Group();
+        pivot.position.set(hingeX, PLINTH_H, hingeZ);
+        pivot.rotation.y = baseRotY;
+
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.16), mat);
+        leaf.position.set(width / 2, height / 2, 0);
+        leaf.castShadow = true;
+        leaf.receiveShadow = true;
+        pivot.add(leaf);
+
+        // Inset panel trim
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(width - 0.5, height - 1.0, 0.19), MAT.darkWood);
+        panel.position.set(width / 2, height / 2, 0);
+        pivot.add(panel);
+
+        // Brass handles on both sides
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.65, 0.34), MAT.brass);
+        handle.position.set(width - 0.35, 3.3, 0);
+        pivot.add(handle);
+
+        parent.add(pivot);
+        hingedDoors.push({
+          pivot,
+          closedRot: baseRotY,
+          openRot: baseRotY + swingRad,
+          angle: baseRotY,
+          vel: 0
+        });
+        return pivot;
       }
 
       function addPlantCluster(parent, x, y, z, scale = 1, withFlowers = false) {
         const g = new THREE.Group();
         g.position.set(x, y, z);
         for (let i = 0; i < 4; i++) {
-          const r = (0.65 + Math.random() * 0.45) * scale;
+          const r = (0.58 + (i % 2) * 0.25) * scale;
           const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), MAT.foliage);
-          bush.position.set((Math.random() - 0.5) * 1.4 * scale, r * 0.7, (Math.random() - 0.5) * 1.4 * scale);
+          const ang = (i / 4) * Math.PI * 2;
+          bush.position.set(Math.cos(ang) * 0.45 * scale, r * 0.72, Math.sin(ang) * 0.45 * scale);
           bush.castShadow = true;
           g.add(bush);
         }
         if (withFlowers) {
           for (let i = 0; i < 3; i++) {
-            const fl = new THREE.Mesh(new THREE.SphereGeometry(0.28 * scale, 6, 6), MAT.flower);
-            fl.position.set((Math.random() - 0.5) * 1.3 * scale, (1.0 + Math.random() * 0.4) * scale, (Math.random() - 0.5) * 1.3 * scale);
+            const fl = new THREE.Mesh(new THREE.SphereGeometry(0.24 * scale, 6, 6), MAT.flower);
+            fl.position.set((i - 1) * 0.45 * scale, 1.05 * scale, (i % 2 ? 0.3 : -0.3) * scale);
             g.add(fl);
           }
         }
         parent.add(g);
       }
 
+      function addIndoorPot(parent, x, y, z, scale = 0.85) {
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.62 * scale, 0.45 * scale, 1.1 * scale, 10), MAT.darkWood);
+        pot.position.set(x, y + 0.55 * scale, z);
+        pot.castShadow = true;
+        parent.add(pot);
+        addPlantCluster(parent, x, y + 1.05 * scale, z, scale * 0.82, false);
+      }
+
       // =========================================================================
-      // 4. SITE GROUND, SETBACKS, ROAD & BOUNDARY WALL
+      // 5. SITE GROUND, SETBACKS, ROAD & BOUNDARY WALL
       // =========================================================================
       const siteGroup = new THREE.Group();
       scene.add(siteGroup);
 
-      // Surrounding ground plane
       const groundPlane = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), MAT.grass);
       groundPlane.rotation.x = -Math.PI / 2;
       groundPlane.position.y = -0.05;
@@ -529,25 +755,24 @@
 
       // Front road
       box(siteGroup, 140, 0.12, 16, 0, 0.02, 41, new THREE.MeshStandardMaterial({ color: 0x262b33, roughness: 0.92 }), false, true);
-      // Road dashed markings
       for (let rx = -55; rx <= 55; rx += 12) {
         box(siteGroup, 5, 0.14, 0.4, rx, 0.04, 41, new THREE.MeshStandardMaterial({ color: 0xd1d5db }), false, false);
       }
 
       // Low compound perimeter wall
-      wall(siteGroup, -23.5, -31.5, 23.5, -31.5, 0, 4.2, 0.7, MAT.stucco); // rear boundary
-      wall(siteGroup, -23.5, -31.5, -23.5, 31.5, 0, 4.2, 0.7, MAT.stucco); // left boundary
-      wall(siteGroup, 23.5, -31.5, 23.5, 31.5, 0, 4.2, 0.7, MAT.stucco);   // right boundary
-      wall(siteGroup, -23.5, 31.5, -6, 31.5, 0, 3.8, 0.7, MAT.stucco);     // front left boundary
-      wall(siteGroup, 8, 31.5, 23.5, 31.5, 0, 3.8, 0.7, MAT.stucco);       // front right boundary
-      // Front entry metal gate
-      for (let gx = -5.5; gx <= 7.5; gx += 1.0) {
+      wall(siteGroup, -23.5, -31.5, 23.5, -31.5, 0, 4.2, 0.7, MAT.stucco);
+      wall(siteGroup, -23.5, -31.5, -23.5, 31.5, 0, 4.2, 0.7, MAT.stucco);
+      wall(siteGroup, 23.5, -31.5, 23.5, 31.5, 0, 4.2, 0.7, MAT.stucco);
+      wall(siteGroup, -23.5, 31.5, -4, 31.5, 0, 3.8, 0.7, MAT.stucco);
+      wall(siteGroup, 10, 31.5, 23.5, 31.5, 0, 3.8, 0.7, MAT.stucco);
+      // Front entry metal gate aligned to Verandah
+      for (let gx = -3.5; gx <= 9.5; gx += 1.0) {
         box(siteGroup, 0.16, 3.6, 0.16, gx, 1.9, 31.5, MAT.darkMetal);
       }
-      box(siteGroup, 13.5, 0.25, 0.25, 1.0, 3.6, 31.5, MAT.darkMetal);
-      box(siteGroup, 13.5, 0.25, 0.25, 1.0, 0.5, 31.5, MAT.darkMetal);
+      box(siteGroup, 13.5, 0.25, 0.25, 3.0, 3.6, 31.5, MAT.darkMetal);
+      box(siteGroup, 13.5, 0.25, 0.25, 3.0, 0.5, 31.5, MAT.darkMetal);
 
-      // Realistic Multi-Branch Village Trees & Palms around the plot
+      // Village Trees & Palms
       const barkMat = new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.95 });
       const leafMats = [
         new THREE.MeshStandardMaterial({ color: 0x265c2e, roughness: 0.88 }),
@@ -562,7 +787,6 @@
         trunk.position.y = 4.25 * scale;
         trunk.castShadow = true;
         tg.add(trunk);
-        // 3 secondary branches
         [[-1.2, 6.2, 0.8, 0.4], [1.4, 6.6, -0.9, -0.45], [0.2, 7.0, 1.3, 0.3]].forEach(([bx, by, bz, rot]) => {
           const br = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.35 * scale, 4.2 * scale, 6), barkMat);
           br.position.set(bx * scale, by * scale, bz * scale);
@@ -570,7 +794,6 @@
           br.castShadow = true;
           tg.add(br);
         });
-        // Organic layered canopy clusters
         const puffs = [
           [0, 10.5, 0, 3.8], [-2.5, 9.2, 1.4, 2.9], [2.7, 9.5, -1.2, 3.1],
           [1.2, 11.4, 2.0, 2.6], [-1.8, 10.6, -2.2, 2.8], [0.5, 12.6, -0.4, 2.5]
@@ -606,7 +829,6 @@
         siteGroup.add(pg);
       }
 
-      // Surround the village plot with lush Neem/Banyan & Palm trees
       addRealisticTree(-31, -24, 1.25);
       addRealisticTree(-34, 8, 1.05);
       addRealisticTree(32, -26, 1.3);
@@ -617,25 +839,20 @@
       addPalmTree(29, 25, 20);
       addPalmTree(28, -8, 17);
 
-      // Compound Wall Stone Pillars + Warm Pillar Gate Lamps
-      [[-23.5, 31.5], [-6.2, 31.5], [8.2, 31.5], [23.5, 31.5], [-23.5, 0], [23.5, 0]].forEach(([px, pz]) => {
+      // Gate Pillars & Warm Bollards
+      [[-23.5, 31.5], [-4.2, 31.5], [10.2, 31.5], [23.5, 31.5], [-23.5, 0], [23.5, 0]].forEach(([px, pz]) => {
         box(siteGroup, 1.5, 4.8, 1.5, px, 2.4, pz, MAT.stone);
         box(siteGroup, 1.75, 0.25, 1.75, px, 4.9, pz, MAT.darkMetal);
         box(siteGroup, 0.65, 0.55, 0.65, px, 5.25, pz, MAT.glowWarm, false, false);
       });
-
-      // Garden Bollard Lights & Stepping Stones along Front Entry
-      for (let sx = -4.2; sx <= 6.2; sx += 2.6) {
-        box(siteGroup, 1.8, 0.16, 1.2, sx, 0.12, 28.8, MAT.stucco, false, true);
-      }
-      [[-19.5, 27], [-4.5, 29.5], [7.0, 29.5], [19.8, 27], [19.8, 8], [19.8, -12]].forEach(([bx, bz]) => {
+      [[-19.5, 27], [-3.2, 29.2], [9.2, 29.2], [19.8, 27], [19.8, 8], [19.8, -12]].forEach(([bx, bz]) => {
         box(siteGroup, 0.32, 1.8, 0.32, bx, 0.9, bz, MAT.darkMetal);
         box(siteGroup, 0.36, 0.35, 0.36, bx, 1.75, bz, MAT.glowWarm, false, false);
       });
 
-      // Parked Modern Charcoal SUV on Front Roadside (adds authentic real-world scale!)
+      // Parked Charcoal SUV for real-world scale reference
       const carGroup = new THREE.Group();
-      carGroup.position.set(15.5, 0.1, 36.2);
+      carGroup.position.set(16.0, 0.1, 36.2);
       carGroup.rotation.y = Math.PI / 2;
       const carBodyMat = new THREE.MeshStandardMaterial({ color: 0x262c36, roughness: 0.22, metalness: 0.78 });
       const tireMat = new THREE.MeshStandardMaterial({ color: 0x111317, roughness: 0.9 });
@@ -643,13 +860,11 @@
       box(carGroup, 6.0, 2.1, 13.8, 0, 2.05, 0, carBodyMat);
       box(carGroup, 5.4, 1.7, 7.6, 0, 3.75, -0.8, carBodyMat);
       box(carGroup, 5.5, 1.35, 7.2, 0, 3.75, -0.8, MAT.glass, false, false);
-      // Headlights & Taillights
       box(carGroup, 1.2, 0.45, 0.15, -2.0, 2.2, 6.92, MAT.glowWarm, false, false);
       box(carGroup, 1.2, 0.45, 0.15, 2.0, 2.2, 6.92, MAT.glowWarm, false, false);
       const tailMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 1.4 });
       box(carGroup, 1.3, 0.4, 0.15, -2.0, 2.3, -6.92, tailMat, false, false);
       box(carGroup, 1.3, 0.4, 0.15, 2.0, 2.3, -6.92, tailMat, false, false);
-      // 4 Wheels
       [[-2.95, 4.2], [2.95, 4.2], [-2.95, -4.2], [2.95, -4.2]].forEach(([wx, wz]) => {
         const w = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.75, 16), tireMat);
         w.rotation.z = Math.PI / 2;
@@ -663,408 +878,787 @@
       });
       siteGroup.add(carGroup);
 
-      // Corner garden shrubs along boundary
-      [[-21, -28], [21, -28], [-21, 0], [21, 0], [-21, 27], [21, 27], [-12, -29], [12, -29]].forEach(([px, pz]) => {
-        addPlantCluster(siteGroup, px, 0.15, pz, 1.25, true);
+      [[-21, -28], [21, -28], [-21, 0], [21, 0], [-21, 27], [21, 27]].forEach(([px, pz]) => {
+        addPlantCluster(siteGroup, px, 0.15, pz, 1.2, true);
       });
 
       // =========================================================================
-      // 5. GROUND FLOOR (SHEET 3 — 36'-0" × 50'-0", y = 0 to 12.0)
+      // 6. UPDATED GROUND FLOOR (EXACT 2D/3D PLAN — 36'-0" × 50'-0", 1,800 sq ft)
       // =========================================================================
       const groundGroup = new THREE.Group();
       scene.add(groundGroup);
 
-      const PLINTH_H = 1.5;
-      const GF_H = 10.5;
-      const GF_TOP = PLINTH_H + GF_H; // 12.0 ft
-
-      // Plinth & main marble floor slab
+      // Plinth & main ivory vitrified marble floor
       box(groundGroup, 36, PLINTH_H, 50, 0, PLINTH_H / 2, 0, MAT.stone);
       box(groundGroup, 35.6, 0.12, 49.6, 0, PLINTH_H + 0.06, 0, MAT.marble, false, true);
 
-      // Bathroom & Wash tile zones
-      box(groundGroup, 6, 0.14, 10, -15, PLINTH_H + 0.07, -20, MAT.bathTile, false, true); // Bath 1
-      box(groundGroup, 6, 0.14, 10, 15, PLINTH_H + 0.07, -20, MAT.bathTile, false, true);  // Bath 2
-      box(groundGroup, 5.5, 0.14, 14, -15.25, PLINTH_H + 0.07, -3, MAT.bathTile, false, true); // Bath 3
-      box(groundGroup, 5.5, 0.14, 14, -15.25, PLINTH_H + 0.07, 18, MAT.bathTile, false, true); // Wash
+      // Distinct Zone Flooring (Exact Blueprint Coordinates)
+      // Bath 1 (5' x 10': x=-18..-13, z=-19..-9) & Bath 2 (5' x 10': x=13..18, z=-19..-9)
+      box(groundGroup, 5.0, 0.14, 10.0, -15.5, PLINTH_H + 0.07, -14.0, MAT.bathTile, false, true);
+      box(groundGroup, 5.0, 0.14, 10.0,  15.5, PLINTH_H + 0.07, -14.0, MAT.bathTile, false, true);
+      // Entry Verandah (14'-6" x 6'-0": x=-4..+10.5, z=+19..+25)
+      box(groundGroup, 14.5, 0.15, 6.0, 3.25, PLINTH_H + 0.075, 22.0, MAT.verandahTile, false, true);
+      // Staircase Tower Base Granite Floor (7'-6" x 14'-0": x=+10.5..+18, z=+11..+25)
+      box(groundGroup, 7.5, 0.15, 14.0, 14.25, PLINTH_H + 0.075, 18.0, MAT.darkGranite, false, true);
 
-      // Entry steps at Front Verandah with warm under-step LED glow strips
-      box(groundGroup, 6.4, 0.45, 1.4, 1.25, 0.22, 26.8, MAT.stone);
-      box(groundGroup, 6.0, 0.08, 0.12, 1.25, 0.42, 27.52, MAT.glowWarm, false, false);
-      box(groundGroup, 6.4, 0.90, 1.4, 1.25, 0.45, 25.8, MAT.stone);
-      box(groundGroup, 6.0, 0.08, 0.12, 1.25, 0.87, 26.52, MAT.glowWarm, false, false);
-      // Warm architectural sconce fixtures on Front & Right stone walls
-      [[11.8, 7.5, 25.1], [16.8, 7.5, 25.1], [11.8, 17.8, 25.1], [16.8, 17.8, 25.1], [18.1, 17.5, -2], [18.1, 17.5, 6]].forEach(([lx, ly, lz]) => {
-        box(groundGroup, 0.35, 0.9, 0.35, lx, ly, lz, MAT.darkMetal);
-        box(groundGroup, 0.28, 0.2, 0.28, lx, ly + 0.48, lz, MAT.glowWarm, false, false);
-        box(groundGroup, 0.28, 0.2, 0.28, lx, ly - 0.48, lz, MAT.glowWarm, false, false);
+      // Entry Verandah Wide Stone Steps (x = -4.0 to +10.5) with under-step LED glow
+      for (let s = 0; s < 3; s++) {
+        const sh = PLINTH_H - s * 0.5;
+        const sz = 25.0 + s * 1.15 + 0.575;
+        box(groundGroup, 14.5, sh, 1.15, 3.25, sh / 2, sz, MAT.verandahTile);
+        box(groundGroup, 14.2, 0.07, 0.08, 3.25, sh - 0.06, sz + 0.58, MAT.glowWarm, false, false);
+      }
+      // External Staircase Door Entry Steps (x = +10.5 to +18.0)
+      for (let s = 0; s < 3; s++) {
+        const sh = PLINTH_H - s * 0.5;
+        const sz = 25.0 + s * 1.15 + 0.575;
+        box(groundGroup, 7.5, sh, 1.15, 14.25, sh / 2, sz, MAT.verandahTile);
+      }
+
+      // -------------------------------------------------------------------------
+      // 6A. OUTER WALLS (9" = 0.75 ft) WITH EXACT WINDOWS, CHAJJAS & DOORS
+      // -------------------------------------------------------------------------
+      // REAR WALL (z = -24.625): Dress 1 | Master 1 Window | Master 2 Window | Dress 2
+      wall(groundGroup, -18.0, -24.625, -9.5, -24.625, PLINTH_H, GF_H, OW, MAT.stucco, true);
+      // Master Bed 1 Rear Window (x = -9.5 to -3.5, width 6'-0")
+      wall(groundGroup, -9.5, -24.625, -3.5, -24.625, PLINTH_H, 2.8, OW, MAT.stucco, true);
+      box(groundGroup, 6.0, 4.8, 0.16, -6.5, PLINTH_H + 5.2, -24.625, MAT.glass, false, false);
+      for (let gx = -8.5; gx <= -4.5; gx += 1.0) box(groundGroup, 0.09, 4.8, 0.24, gx, PLINTH_H + 5.2, -24.625, MAT.darkMetal);
+      box(groundGroup, 6.6, 0.35, 1.4, -6.5, PLINTH_H + 7.8, -25.15, MAT.stucco); // Chajja
+      wall(groundGroup, -9.5, -24.625, -3.5, -24.625, PLINTH_H + 7.6, 2.9, OW, MAT.stucco);
+      // Center pier between Master 1 & 2
+      wall(groundGroup, -3.5, -24.625, 3.5, -24.625, PLINTH_H, GF_H, OW, MAT.stucco, true);
+      // Master Bed 2 Rear Window (x = +3.5 to +9.5, width 6'-0")
+      wall(groundGroup, 3.5, -24.625, 9.5, -24.625, PLINTH_H, 2.8, OW, MAT.stucco, true);
+      box(groundGroup, 6.0, 4.8, 0.16, 6.5, PLINTH_H + 5.2, -24.625, MAT.glass, false, false);
+      for (let gx = 4.5; gx <= 8.5; gx += 1.0) box(groundGroup, 0.09, 4.8, 0.24, gx, PLINTH_H + 5.2, -24.625, MAT.darkMetal);
+      box(groundGroup, 6.6, 0.35, 1.4, 6.5, PLINTH_H + 7.8, -25.15, MAT.stucco); // Chajja
+      wall(groundGroup, 3.5, -24.625, 9.5, -24.625, PLINTH_H + 7.6, 2.9, OW, MAT.stucco);
+      // Rear-right Dress 2 wall
+      wall(groundGroup, 9.5, -24.625, 18.0, -24.625, PLINTH_H, GF_H, OW, MAT.stucco, true);
+
+      // LEFT OUTER WALL (x = -17.625): Dress 1, Bath 1 vent, Bed 3 window, Kitchen side window
+      wall(groundGroup, -17.625, -25.0, -17.625, -16.0, PLINTH_H, GF_H, OW, MAT.stucco, true);
+      // Bath 1 Ventilator (-16 to -12.5)
+      wall(groundGroup, -17.625, -16.0, -17.625, -12.5, PLINTH_H, 6.4, OW, MAT.stucco, true);
+      box(groundGroup, 0.18, 2.0, 3.5, -17.625, PLINTH_H + 7.4, -14.25, MAT.frostedGlass, false, false);
+      wall(groundGroup, -17.625, -16.0, -17.625, -12.5, PLINTH_H + 8.4, 2.1, OW, MAT.stucco);
+      wall(groundGroup, -17.625, -12.5, -17.625, -5.0, PLINTH_H, GF_H, OW, MAT.stucco, true);
+      // Bedroom 3 Left Window (-5.0 to +1.0)
+      wall(groundGroup, -17.625, -5.0, -17.625, 1.0, PLINTH_H, 3.0, OW, MAT.stucco, true);
+      box(groundGroup, 0.18, 4.6, 6.0, -17.625, PLINTH_H + 5.3, -2.0, MAT.glass, false, false);
+      for (let gz = -4.2; gz <= 0.2; gz += 1.1) box(groundGroup, 0.26, 4.6, 0.09, -17.625, PLINTH_H + 5.3, gz, MAT.darkMetal);
+      box(groundGroup, 1.4, 0.35, 6.6, -18.2, PLINTH_H + 7.8, -2.0, MAT.stucco);
+      wall(groundGroup, -17.625, -5.0, -17.625, 1.0, PLINTH_H + 7.6, 2.9, OW, MAT.stucco);
+      wall(groundGroup, -17.625, 1.0, -17.625, 9.5, PLINTH_H, GF_H, OW, MAT.stucco, true);
+      // Island Kitchen Left Window (z = +9.5 to +14.0)
+      wall(groundGroup, -17.625, 9.5, -17.625, 14.0, PLINTH_H, 3.6, OW, MAT.stucco, true);
+      box(groundGroup, 0.18, 4.0, 4.5, -17.625, PLINTH_H + 5.6, 11.75, MAT.glass, false, false);
+      for (let gz = 10.2; gz <= 13.3; gz += 1.0) box(groundGroup, 0.26, 4.0, 0.09, -17.625, PLINTH_H + 5.6, gz, MAT.darkMetal);
+      box(groundGroup, 1.4, 0.35, 5.2, -18.2, PLINTH_H + 7.8, 11.75, MAT.stucco);
+      wall(groundGroup, -17.625, 9.5, -17.625, 14.0, PLINTH_H + 7.6, 2.9, OW, MAT.stucco);
+      wall(groundGroup, -17.625, 14.0, -17.625, 25.0, PLINTH_H, GF_H, OW, MAT.stucco, true);
+
+      // RIGHT OUTER WALL (x = +17.625): Dress 2, Bath 2 vent, Living & Dining Twin Windows, Staircase Tower
+      wall(groundGroup, 17.625, -25.0, 17.625, -16.0, PLINTH_H, GF_H, OW, MAT.stone, true);
+      // Bath 2 Ventilator (-16 to -12.5)
+      wall(groundGroup, 17.625, -16.0, 17.625, -12.5, PLINTH_H, 6.4, OW, MAT.stone, true);
+      box(groundGroup, 0.18, 2.0, 3.5, 17.625, PLINTH_H + 7.4, -14.25, MAT.frostedGlass, false, false);
+      wall(groundGroup, 17.625, -16.0, 17.625, -12.5, PLINTH_H + 8.4, 2.1, OW, MAT.stone);
+      wall(groundGroup, 17.625, -12.5, 17.625, -6.5, PLINTH_H, GF_H, OW, MAT.stucco, true);
+      // Living Hall Window 1 (z = -6.5 to -1.0)
+      wall(groundGroup, 17.625, -6.5, 17.625, -1.0, PLINTH_H, 2.8, OW, MAT.stucco, true);
+      box(groundGroup, 0.18, 4.8, 5.5, 17.625, PLINTH_H + 5.2, -3.75, MAT.glass, false, false);
+      for (let gz = -5.6; gz <= -1.9; gz += 1.2) box(groundGroup, 0.26, 4.8, 0.09, 17.625, PLINTH_H + 5.2, gz, MAT.darkMetal);
+      box(groundGroup, 1.4, 0.35, 6.2, 18.2, PLINTH_H + 7.8, -3.75, MAT.stucco);
+      wall(groundGroup, 17.625, -6.5, 17.625, -1.0, PLINTH_H + 7.6, 2.9, OW, MAT.stucco);
+      wall(groundGroup, 17.625, -1.0, 17.625, 2.5, PLINTH_H, GF_H, OW, MAT.stucco, true);
+      // Dining Hall Window 2 (z = +2.5 to +8.0)
+      wall(groundGroup, 17.625, 2.5, 17.625, 8.0, PLINTH_H, 2.8, OW, MAT.stucco, true);
+      box(groundGroup, 0.18, 4.8, 5.5, 17.625, PLINTH_H + 5.2, 5.25, MAT.glass, false, false);
+      for (let gz = 3.4; gz <= 7.1; gz += 1.2) box(groundGroup, 0.26, 4.8, 0.09, 17.625, PLINTH_H + 5.2, gz, MAT.darkMetal);
+      box(groundGroup, 1.4, 0.35, 6.2, 18.2, PLINTH_H + 7.8, 5.25, MAT.stucco);
+      wall(groundGroup, 17.625, 2.5, 17.625, 8.0, PLINTH_H + 7.6, 2.9, OW, MAT.stucco);
+      // Staircase Right Wall with low-glass daylight slit
+      wall(groundGroup, 17.625, 8.0, 17.625, 16.0, PLINTH_H, GF_H, OW, MAT.stucco, true);
+      wall(groundGroup, 17.625, 16.0, 17.625, 18.5, PLINTH_H, 3.0, OW, MAT.stucco, true);
+      box(groundGroup, 0.18, 5.4, 2.5, 17.625, PLINTH_H + 5.7, 17.25, MAT.frostedGlass, false, false);
+      wall(groundGroup, 17.625, 16.0, 17.625, 18.5, PLINTH_H + 8.4, 2.1, OW, MAT.stucco);
+      wall(groundGroup, 17.625, 18.5, 17.625, 25.0, PLINTH_H, GF_H, OW, MAT.stucco, true);
+
+      // FRONT FACADE WALL (z = +24.625): Island Kitchen Window | Open Verandah | Staircase Ext Door
+      // Kitchen front wall (x = -18.0 to -4.0) with centered 5.5' sink window (-13.75 to -8.25)
+      wall(groundGroup, -18.0, 24.625, -13.75, 24.625, PLINTH_H, GF_H, OW, MAT.stucco, true);
+      wall(groundGroup, -13.75, 24.625, -8.25, 24.625, PLINTH_H, 3.6, OW, MAT.stucco, true);
+      box(groundGroup, 5.5, 4.0, 0.18, -11.0, PLINTH_H + 5.6, 24.625, MAT.glass, false, false);
+      for (let kx = -13.2; kx <= -8.8; kx += 1.1) box(groundGroup, 0.1, 4.0, 0.26, kx, PLINTH_H + 5.6, 24.65, MAT.darkMetal);
+      box(groundGroup, 6.2, 0.35, 1.4, -11.0, PLINTH_H + 7.8, 25.15, MAT.stucco);
+      wall(groundGroup, -13.75, 24.625, -8.25, 24.625, PLINTH_H + 7.6, 2.9, OW, MAT.stucco);
+      wall(groundGroup, -8.25, 24.625, -4.0, 24.625, PLINTH_H, GF_H, OW, MAT.stucco, true);
+
+      // Verandah Front Overhead Fascia Beam (open porch below between C14 and C15)
+      wall(groundGroup, -4.0, 24.625, 10.5, 24.625, PLINTH_H + 8.8, 1.7, OW, MAT.stucco);
+
+      // Staircase Front Wall (x = +10.5 to +18.0) with EXT. STAIR DOOR (x = +12.5 to +16.0, 3'-6")
+      wall(groundGroup, 10.5, 24.625, 12.5, 24.625, PLINTH_H, GF_H, OW, MAT.stone, true);
+      wall(groundGroup, 16.0, 24.625, 18.0, 24.625, PLINTH_H, GF_H, OW, MAT.stone, true);
+      wall(groundGroup, 12.5, 24.625, 16.0, 24.625, PLINTH_H + 7.5, 3.0, OW, MAT.stone);
+      // External Staircase Door (swings inward into staircase)
+      addHingedDoor(groundGroup, 16.0, 24.45, 3.4, 7.5, Math.PI, -Math.PI * 0.46, MAT.darkWood);
+
+      // Recessed Front Wall behind Verandah (z = +19.0): Pooja front wall + Foyer Main Double Door (4'-0")
+      // Pooja front wall (-4.0 to +0.5)
+      wall(groundGroup, -4.0, 19.0, 0.5, 19.0, PLINTH_H, GF_H, OW, MAT.stucco, true);
+      // Foyer front wall (+0.5 to +10.5): twin side windows + 4'-0" Main Double Door (x = +3.5 to +7.5)
+      wall(groundGroup, 0.5, 19.0, 1.2, 19.0, PLINTH_H, GF_H, OW, MAT.stucco, true);
+      // Left foyer window (1.2 to 3.0)
+      wall(groundGroup, 1.2, 19.0, 3.0, 19.0, PLINTH_H, 2.8, OW, MAT.stucco, true);
+      box(groundGroup, 1.8, 4.6, 0.16, 2.1, PLINTH_H + 5.1, 19.0, MAT.glass, false, false);
+      wall(groundGroup, 1.2, 19.0, 3.0, 19.0, PLINTH_H + 7.4, 3.1, OW, MAT.stucco);
+      wall(groundGroup, 3.0, 19.0, 3.5, 19.0, PLINTH_H, GF_H, OW, MAT.stucco, true);
+      // Header above 4'-0" Main Double Door
+      wall(groundGroup, 3.5, 19.0, 7.5, 19.0, PLINTH_H + 7.8, 2.7, OW, MAT.stucco);
+      // Teak frame around Main Double Door
+      box(groundGroup, 0.22, 7.8, 0.85, 3.55, PLINTH_H + 3.9, 19.0, MAT.darkWood);
+      box(groundGroup, 0.22, 7.8, 0.85, 7.45, PLINTH_H + 3.9, 19.0, MAT.darkWood);
+      box(groundGroup, 4.1, 0.24, 0.85, 5.5, PLINTH_H + 7.8, 19.0, MAT.darkWood);
+      // Two 2'-0" leaves for MAIN (4'-0") Double Door (swing inward toward -Z)
+      addHingedDoor(groundGroup, 3.65, 18.85, 1.85, 7.65, 0, Math.PI * 0.45, MAT.wood);
+      addHingedDoor(groundGroup, 7.35, 18.85, 1.85, 7.65, Math.PI, -Math.PI * 0.45, MAT.wood);
+      // Right foyer pier + Right foyer window (8.0 to 9.8)
+      wall(groundGroup, 7.5, 19.0, 8.0, 19.0, PLINTH_H, GF_H, OW, MAT.stucco, true);
+      wall(groundGroup, 8.0, 19.0, 9.8, 19.0, PLINTH_H, 2.8, OW, MAT.stucco, true);
+      box(groundGroup, 1.8, 4.6, 0.16, 8.9, PLINTH_H + 5.1, 19.0, MAT.glass, false, false);
+      wall(groundGroup, 8.0, 19.0, 9.8, 19.0, PLINTH_H + 7.4, 3.1, OW, MAT.stucco);
+      wall(groundGroup, 9.8, 19.0, 10.5, 19.0, PLINTH_H, GF_H, OW, MAT.stucco, true);
+
+      // -------------------------------------------------------------------------
+      // 6B. INNER PARTITIONS (4.5" = 0.375 ft) WITH EXACT DOORS & 4'-0" ARCH
+      // -------------------------------------------------------------------------
+      // Rear Suite Divider Line (z = -9.0):
+      // Left side (-17.6 to -3.6), Door D1 (-3.6 to -0.27), Center Pier (-0.27 to +0.27), Door D2 (+0.27 to +3.6), Right side (+3.6 to +17.6)
+      wall(groundGroup, -17.625, -9.0, -3.6, -9.0, PLINTH_H, GF_H, IW, MAT.innerWall, true);
+      wall(groundGroup, -3.6, -9.0, -0.27, -9.0, PLINTH_H + 7.4, GF_H - 7.4, IW, MAT.innerWall); // D1 lintel
+      addHingedDoor(groundGroup, -0.35, -9.1, 3.2, 7.35, Math.PI, -Math.PI * 0.46, MAT.wood);    // D1 (3'-4")
+      wall(groundGroup, -0.27, -9.0, 0.27, -9.0, PLINTH_H, GF_H, IW, MAT.innerWall, true);
+      wall(groundGroup, 0.27, -9.0, 3.6, -9.0, PLINTH_H + 7.4, GF_H - 7.4, IW, MAT.innerWall);  // D2 lintel
+      addHingedDoor(groundGroup, 0.35, -9.1, 3.2, 7.35, 0, Math.PI * 0.46, MAT.wood);           // D2 (3'-4")
+      wall(groundGroup, 3.6, -9.0, 17.625, -9.0, PLINTH_H, GF_H, IW, MAT.innerWall, true);
+
+      // Center wall between Master Bed 1 & Master Bed 2 (x = 0, z = -24.625 to -9.0)
+      wall(groundGroup, 0.0, -24.625, 0.0, -9.0, PLINTH_H, GF_H, IW, MAT.innerWall, true);
+
+      // Dress 1 / Bath 1 vertical wall (x = -13.0) with Dress 1 opening (-21.8..-19.2) & Bath 1 door (-12.5..-10.0)
+      wall(groundGroup, -13.0, -24.625, -13.0, -22.0, PLINTH_H, GF_H, IW, MAT.innerWall, true);
+      wall(groundGroup, -13.0, -22.0, -13.0, -19.2, PLINTH_H + 7.4, GF_H - 7.4, IW, MAT.innerWall); // Walk-in closet arch
+      wall(groundGroup, -13.0, -19.2, -13.0, -12.6, PLINTH_H, GF_H, IW, MAT.innerWall, true);
+      wall(groundGroup, -13.0, -12.6, -13.0, -10.0, PLINTH_H + 7.2, GF_H - 7.2, IW, MAT.innerWall); // Bath 1 door lintel
+      addHingedDoor(groundGroup, -13.15, -10.05, 2.5, 7.15, Math.PI / 2, Math.PI * 0.44, MAT.wood);
+      wall(groundGroup, -13.0, -10.0, -13.0, -9.0, PLINTH_H, GF_H, IW, MAT.innerWall, true);
+      // Divider between Dress 1 & Bath 1 (z = -19.0, x = -17.625 to -13.0)
+      wall(groundGroup, -17.625, -19.0, -13.0, -19.0, PLINTH_H, GF_H, IW, MAT.innerWall, true);
+
+      // Dress 2 / Bath 2 vertical wall (x = +13.0) — symmetric mirror
+      wall(groundGroup, 13.0, -24.625, 13.0, -22.0, PLINTH_H, GF_H, IW, MAT.innerWall, true);
+      wall(groundGroup, 13.0, -22.0, 13.0, -19.2, PLINTH_H + 7.4, GF_H - 7.4, IW, MAT.innerWall);
+      wall(groundGroup, 13.0, -19.2, 13.0, -12.6, PLINTH_H, GF_H, IW, MAT.innerWall, true);
+      wall(groundGroup, 13.0, -12.6, 13.0, -10.0, PLINTH_H + 7.2, GF_H - 7.2, IW, MAT.innerWall);
+      addHingedDoor(groundGroup, 13.15, -10.05, 2.5, 7.15, Math.PI / 2, -Math.PI * 0.44, MAT.wood);
+      wall(groundGroup, 13.0, -10.0, 13.0, -9.0, PLINTH_H, GF_H, IW, MAT.innerWall, true);
+      // Divider between Dress 2 & Bath 2 (z = -19.0, x = +13.0 to +17.625)
+      wall(groundGroup, 13.0, -19.0, 17.625, -19.0, PLINTH_H, GF_H, IW, MAT.innerWall, true);
+
+      // Bedroom 3 Bottom Wall (z = +6.0, x = -17.625 to -4.0) separating Bed 3 & Island Kitchen
+      wall(groundGroup, -17.625, 6.0, -4.0, 6.0, PLINTH_H, GF_H, IW, MAT.innerWall, true);
+
+      // Bedroom 3 Right Wall (x = -4.0, z = -9.0 to +6.0) with Door D3 (3'-6", z = +1.8 to +5.3)
+      wall(groundGroup, -4.0, -9.0, -4.0, 1.8, PLINTH_H, GF_H, IW, MAT.innerWall, true);
+      wall(groundGroup, -4.0, 1.8, -4.0, 5.3, PLINTH_H + 7.4, GF_H - 7.4, IW, MAT.innerWall); // D3 lintel
+      addHingedDoor(groundGroup, -4.15, 5.25, 3.35, 7.35, Math.PI / 2, Math.PI * 0.46, MAT.wood); // D3 (3'-6")
+      wall(groundGroup, -4.0, 5.3, -4.0, 6.0, PLINTH_H, GF_H, IW, MAT.innerWall, true);
+
+      // Kitchen-to-Hall 4'-0" ARCH (x = -4.0, z = +6.0 to +11.0, clear opening 4'-0" from +6.5 to +10.5)
+      wall(groundGroup, -4.0, 6.0, -4.0, 6.5, PLINTH_H, GF_H, IW, MAT.innerWall, true);
+      wall(groundGroup, -4.0, 6.5, -4.0, 10.5, PLINTH_H + 8.0, GF_H - 8.0, IW, MAT.innerWall); // Arch header
+      box(groundGroup, 0.48, 8.0, 0.22, -4.0, PLINTH_H + 4.0, 6.55, MAT.wood);  // Arch jamb N
+      box(groundGroup, 0.48, 8.0, 0.22, -4.0, PLINTH_H + 4.0, 10.45, MAT.wood); // Arch jamb S
+      box(groundGroup, 0.48, 0.24, 4.1, -4.0, PLINTH_H + 8.0, 8.5, MAT.wood);   // Arch lintel trim
+      wall(groundGroup, -4.0, 10.5, -4.0, 24.625, PLINTH_H, GF_H, IW, MAT.innerWall, true); // Kitchen | Pooja & Verandah
+
+      // Pooja Room Walls (x = -4.0 to +0.5, z = +11.0 to +19.0)
+      wall(groundGroup, -4.0, 11.0, 0.5, 11.0, PLINTH_H, GF_H, IW, MAT.innerWall, true); // Rear Pooja wall
+      // Pooja right side (x = +0.5): partial walls + open jaali entrance from Foyer
+      wall(groundGroup, 0.5, 11.0, 0.5, 12.2, PLINTH_H, GF_H, IW, MAT.innerWall, true);
+      wall(groundGroup, 0.5, 17.8, 0.5, 19.0, PLINTH_H, GF_H, IW, MAT.innerWall, true);
+      wall(groundGroup, 0.5, 12.2, 0.5, 17.8, PLINTH_H + 7.8, GF_H - 7.8, IW, MAT.innerWall);
+      box(groundGroup, 0.22, 7.8, 0.22, 0.5, PLINTH_H + 3.9, 12.25, MAT.darkWood);
+      box(groundGroup, 0.22, 7.8, 0.22, 0.5, PLINTH_H + 3.9, 17.75, MAT.darkWood);
+      box(groundGroup, 0.24, 0.22, 5.7, 0.5, PLINTH_H + 7.8, 15.0, MAT.darkWood);
+
+      // Staircase Tower Internal Walls (x = +10.5, z = +11.0..+24.625 & z = +11.0, x = +10.5..+17.625)
+      wall(groundGroup, 10.5, 11.0, 17.625, 11.0, PLINTH_H, GF_H, IW, MAT.innerWall, true); // Rear of Staircase
+      // Internal Door into Staircase from Foyer/Hall (x = +10.5, z = +11.5 to +14.8)
+      wall(groundGroup, 10.5, 11.0, 10.5, 11.5, PLINTH_H, GF_H, IW, MAT.innerWall, true);
+      wall(groundGroup, 10.5, 11.5, 10.5, 14.8, PLINTH_H + 7.5, GF_H - 7.5, IW, MAT.innerWall);
+      addHingedDoor(groundGroup, 10.65, 11.55, 3.2, 7.45, -Math.PI / 2, Math.PI * 0.45, MAT.wood);
+      wall(groundGroup, 10.5, 14.8, 10.5, 24.625, PLINTH_H, GF_H, IW, MAT.innerWall, true);
+
+      // -------------------------------------------------------------------------
+      // 6C. PHOTOREALISTIC GROUND FLOOR INTERIOR FURNITURE (MATCHING 3D RENDER!)
+      // -------------------------------------------------------------------------
+      // MASTER BEDROOM 1 (Left Rear) & MASTER BEDROOM 2 (Right Rear) — Symmetric Mirror Suites
+      [-1, 1].forEach((side) => {
+        // Bed headboard against outer bath-side wall (x = ±12.6), facing center wall (x = 0)
+        const bedX = side * 9.0;
+        const headX = side * 12.45;
+        // Woven area rug
+        box(groundGroup, 9.2, 0.05, 8.6, side * 8.2, PLINTH_H + 0.14, -17.0, MAT.rug, false, true);
+        // Bed frame & mattress (6'-6" wide along Z, 6'-8" long along X)
+        box(groundGroup, 6.8, 1.1, 6.4, bedX, PLINTH_H + 0.65, -17.0, MAT.darkWood);
+        box(groundGroup, 6.5, 0.75, 6.1, bedX, PLINTH_H + 1.45, -17.0, MAT.bedSheet);
+        box(groundGroup, 4.4, 0.78, 6.2, bedX - side * 1.1, PLINTH_H + 1.48, -17.0, MAT.duvet);
+        // Upholstered headboard
+        box(groundGroup, 0.45, 3.6, 6.8, headX, PLINTH_H + 1.9, -17.0, MAT.sofa);
+        // Pillows
+        box(groundGroup, 1.3, 0.45, 2.4, headX - side * 1.0, PLINTH_H + 2.0, -18.5, MAT.bedSheet);
+        box(groundGroup, 1.3, 0.45, 2.4, headX - side * 1.0, PLINTH_H + 2.0, -15.5, MAT.bedSheet);
+        // Dual nightstands & warm glowing bedside lamps
+        [-20.9, -13.1].forEach((nz) => {
+          box(groundGroup, 1.6, 1.6, 1.6, headX - side * 0.6, PLINTH_H + 0.9, nz, MAT.wood);
+          box(groundGroup, 0.65, 0.85, 0.65, headX - side * 0.6, PLINTH_H + 2.15, nz, MAT.glowWarm, false, false);
+        });
+        // Slim TV console + TV on center shared wall (x = ±0.85)
+        box(groundGroup, 1.3, 1.7, 5.6, side * 0.85, PLINTH_H + 0.95, -17.0, MAT.wood);
+        box(groundGroup, 0.18, 2.6, 4.4, side * 0.35, PLINTH_H + 4.0, -17.0, MAT.tvDark);
+        // Full-height wooden wardrobe on bottom wall (z = -9.9)
+        box(groundGroup, 7.2, 7.6, 1.8, side * 8.2, PLINTH_H + 3.9, -9.95, MAT.wood);
+        // Rear corner potted plant & rear window curtains
+        addIndoorPot(groundGroup, side * 1.5, PLINTH_H + 0.12, -23.1, 0.8);
+        box(groundGroup, 1.2, 6.6, 0.35, side * 9.5, PLINTH_H + 4.6, -24.0, MAT.curtain);
+        box(groundGroup, 1.2, 6.6, 0.35, side * 3.5, PLINTH_H + 4.6, -24.0, MAT.curtain);
+
+        // DRESS 1 & DRESS 2 (5' x 6': x = ±13..±18, z = -25..-19): Walk-in Closet Wardrobes
+        box(groundGroup, 4.0, 7.4, 1.5, side * 15.4, PLINTH_H + 3.8, -23.5, MAT.darkWood);
+        box(groundGroup, 1.5, 7.4, 4.4, side * 16.5, PLINTH_H + 3.8, -21.5, MAT.darkWood);
+
+        // BATH 1 & BATH 2 (5' x 10': x = ±13..±18, z = -19..-9): Shower, WC, Vanity
+        // Glass shower partition at rear of bath (z = -16.2)
+        box(groundGroup, 2.8, 6.8, 0.08, side * 14.8, PLINTH_H + 3.5, -16.2, MAT.glass, false, false);
+        box(groundGroup, 0.45, 0.12, 0.45, side * 15.6, PLINTH_H + 7.2, -17.6, MAT.steel); // Rain shower
+        // Ceramic WC
+        box(groundGroup, 1.6, 1.35, 1.2, side * 16.3, PLINTH_H + 0.8, -14.2, MAT.ceramic);
+        box(groundGroup, 0.65, 2.4, 1.3, side * 16.9, PLINTH_H + 1.3, -14.2, MAT.ceramic);
+        // Vanity counter + sink + mirror
+        box(groundGroup, 1.6, 2.6, 2.8, side * 16.3, PLINTH_H + 1.4, -11.4, MAT.wood);
+        box(groundGroup, 1.2, 0.4, 1.6, side * 16.3, PLINTH_H + 2.85, -11.4, MAT.ceramic);
+        box(groundGroup, 0.08, 3.0, 2.4, side * 17.15, PLINTH_H + 5.0, -11.4, MAT.glass, false, false);
       });
 
-      // --- OUTER WALLS (9" = 0.75 ft) ---
-      // Rear Wall (z = -24.625) with Master Bed 1 & 2 large windows + Bath 1 & 2 high windows
-      wall(groundGroup, -18, -24.625, -18 + 1.2, -24.625, PLINTH_H, GF_H, 0.75, MAT.stucco);
-      // Bath 1 high frosted window (-16.8 to -13.2)
-      wall(groundGroup, -16.8, -24.625, -13.2, -24.625, PLINTH_H, 6.5, 0.75, MAT.stucco);
-      box(groundGroup, 3.6, 2.2, 0.2, -15, PLINTH_H + 7.6, -24.625, MAT.frostedGlass, false, false);
-      wall(groundGroup, -16.8, -24.625, -13.2, -24.625, PLINTH_H + 8.7, 1.8, 0.75, MAT.stucco);
-      // Pillar between Bath 1 and Master 1
-      wall(groundGroup, -13.2, -24.625, -10.5, -24.625, PLINTH_H, GF_H, 0.75, MAT.stucco);
-      // Master Bed 1 compact 5'x4.5' grilled window with sunshade chajja (-9 to -4)
-      wall(groundGroup, -10.5, -24.625, -9.0, -24.625, PLINTH_H, GF_H, 0.75, MAT.stucco);
-      wall(groundGroup, -9.0, -24.625, -4.0, -24.625, PLINTH_H, 3.2, 0.75, MAT.stucco);
-      box(groundGroup, 5.0, 4.5, 0.18, -6.5, PLINTH_H + 5.45, -24.625, MAT.glass, false, false);
-      for (let gx = -8.2; gx <= -4.8; gx += 1.1) box(groundGroup, 0.1, 4.5, 0.28, gx, PLINTH_H + 5.45, -24.625, MAT.darkMetal);
-      box(groundGroup, 5.6, 0.35, 1.4, -6.5, PLINTH_H + 7.9, -25.1, MAT.stucco); // Chajja sunshade
-      wall(groundGroup, -9.0, -24.625, -4.0, -24.625, PLINTH_H + 7.7, 2.8, 0.75, MAT.stucco);
-      // Center masonry pier between Master 1 & 2
-      wall(groundGroup, -4.0, -24.625, 4.0, -24.625, PLINTH_H, GF_H, 0.75, MAT.stucco);
-      // Master Bed 2 compact 5'x4.5' grilled window with sunshade chajja (4 to 9)
-      wall(groundGroup, 4.0, -24.625, 9.0, -24.625, PLINTH_H, 3.2, 0.75, MAT.stucco);
-      box(groundGroup, 5.0, 4.5, 0.18, 6.5, PLINTH_H + 5.45, -24.625, MAT.glass, false, false);
-      for (let gx = 4.8; gx <= 8.2; gx += 1.1) box(groundGroup, 0.1, 4.5, 0.28, gx, PLINTH_H + 5.45, -24.625, MAT.darkMetal);
-      box(groundGroup, 5.6, 0.35, 1.4, 6.5, PLINTH_H + 7.9, -25.1, MAT.stucco); // Chajja sunshade
-      wall(groundGroup, 4.0, -24.625, 9.0, -24.625, PLINTH_H + 7.7, 2.8, 0.75, MAT.stucco);
-      wall(groundGroup, 9.0, -24.625, 10.5, -24.625, PLINTH_H, GF_H, 0.75, MAT.stucco);
-      // Pillar & Bath 2 high frosted window
-      wall(groundGroup, 10.5, -24.625, 13.2, -24.625, PLINTH_H, GF_H, 0.75, MAT.stucco);
-      wall(groundGroup, 13.2, -24.625, 16.8, -24.625, PLINTH_H, 6.5, 0.75, MAT.stucco);
-      box(groundGroup, 3.6, 2.2, 0.2, 15, PLINTH_H + 7.6, -24.625, MAT.frostedGlass, false, false);
-      wall(groundGroup, 13.2, -24.625, 16.8, -24.625, PLINTH_H + 8.7, 1.8, 0.75, MAT.stucco);
-      wall(groundGroup, 16.8, -24.625, 18, -24.625, PLINTH_H, GF_H, 0.75, MAT.stucco);
-
-      // Left Wall (x = -17.625, 50' service wall with wood privacy louvers & high ventilators)
-      wall(groundGroup, -17.625, -25, -17.625, 25, PLINTH_H, 6.8, 0.75, MAT.stucco);
-      wall(groundGroup, -17.625, -25, -17.625, 25, PLINTH_H + 8.8, 1.7, 0.75, MAT.stucco);
-      // High ventilator strip + vertical teak louver accents along Left Wall
-      box(groundGroup, 0.18, 2.0, 44, -17.625, PLINTH_H + 7.8, 0, MAT.frostedGlass, false, false);
-      for (let lz = -20; lz <= 20; lz += 10) {
-        for (let s = -1.6; s <= 1.6; s += 0.45) {
-          box(groundGroup, 0.22, 8.8, 0.16, -18.08, PLINTH_H + 4.4, lz + s, MAT.wood);
-        }
-      }
-
-      // Right Wall (x = +17.625, 50' depth: low-glass village-friendly masonry + twin grilled windows)
-      wall(groundGroup, 17.625, -25, 17.625, -9.5, PLINTH_H, GF_H, 0.75, MAT.stone);
-      wall(groundGroup, 17.625, -9.5, 17.625, -6.5, PLINTH_H, GF_H, 0.75, MAT.stucco);
-      // Living & Dining Window 1 (z = -6.5 to -1.5)
-      wall(groundGroup, 17.625, -6.5, 17.625, -1.5, PLINTH_H, 3.0, 0.75, MAT.stucco);
-      box(groundGroup, 0.2, 4.6, 5.0, 17.625, PLINTH_H + 5.3, -4.0, MAT.glass, false, false);
-      for (let gz = -5.8; gz <= -2.2; gz += 1.2) box(groundGroup, 0.3, 4.6, 0.1, 17.625, PLINTH_H + 5.3, gz, MAT.darkMetal);
-      box(groundGroup, 1.4, 0.35, 5.6, 18.2, PLINTH_H + 7.8, -4.0, MAT.stucco);
-      wall(groundGroup, 17.625, -6.5, 17.625, -1.5, PLINTH_H + 7.6, 2.9, 0.75, MAT.stucco);
-      // Solid center pier (z = -1.5 to +1.5)
-      wall(groundGroup, 17.625, -1.5, 17.625, 1.5, PLINTH_H, GF_H, 0.75, MAT.stucco);
-      // Living & Dining Window 2 (z = +1.5 to +6.5)
-      wall(groundGroup, 17.625, 1.5, 17.625, 6.5, PLINTH_H, 3.0, 0.75, MAT.stucco);
-      box(groundGroup, 0.2, 4.6, 5.0, 17.625, PLINTH_H + 5.3, 4.0, MAT.glass, false, false);
-      for (let gz = 2.2; gz <= 5.8; gz += 1.2) box(groundGroup, 0.3, 4.6, 0.1, 17.625, PLINTH_H + 5.3, gz, MAT.darkMetal);
-      box(groundGroup, 1.4, 0.35, 5.6, 18.2, PLINTH_H + 7.8, 4.0, MAT.stucco);
-      wall(groundGroup, 17.625, 1.5, 17.625, 6.5, PLINTH_H + 7.6, 2.9, 0.75, MAT.stucco);
-      wall(groundGroup, 17.625, 6.5, 17.625, 9.5, PLINTH_H, GF_H, 0.75, MAT.stucco);
-
-      // Front Wall (z = +24.625): Wash/Kitchen left with louvers, Verandah/Foyer open entry, Planter/Pooja, Glass Staircase right
-      // Wash & Kitchen front wall (x = -18 to -1.5): solid masonry + compact 5.5'x4.2' grilled kitchen window
-      wall(groundGroup, -18, 24.625, -10.5, 24.625, PLINTH_H, GF_H, 0.75, MAT.stucco);
-      wall(groundGroup, -10.5, 24.625, -5.0, 24.625, PLINTH_H, 3.4, 0.75, MAT.stucco);
-      box(groundGroup, 5.5, 4.2, 0.18, -7.75, PLINTH_H + 5.5, 24.625, MAT.glass, false, false);
-      for (let kx = -10.0; kx <= -5.5; kx += 0.9) box(groundGroup, 0.12, 4.2, 0.28, kx, PLINTH_H + 5.5, 24.68, MAT.darkMetal);
-      box(groundGroup, 6.2, 0.35, 1.4, -7.75, PLINTH_H + 7.8, 25.15, MAT.stucco); // Sunshade chajja
-      wall(groundGroup, -10.5, 24.625, -5.0, 24.625, PLINTH_H + 7.6, 2.9, 0.75, MAT.stucco);
-      wall(groundGroup, -5.0, 24.625, -1.5, 24.625, PLINTH_H, GF_H, 0.75, MAT.stucco);
-      // Decorative teak wood slats over solid wash wall (privacy + airflow, zero glass)
-      for (let lx = -16.6; lx <= -12.0; lx += 0.6) {
-        box(groundGroup, 0.18, 5.0, 0.3, lx, PLINTH_H + 5.5, 25.08, MAT.wood);
-      }
-
-      // Entry Foyer wall recessed at z = +19 (behind 6' Verandah) with grand Teak Double Door
-      wall(groundGroup, -1.5, 19.0, -0.2, 19.0, PLINTH_H, GF_H, 0.6, MAT.stucco);
-      wall(groundGroup, 2.7, 19.0, 4.0, 19.0, PLINTH_H, GF_H, 0.6, MAT.stucco);
-      wall(groundGroup, -0.2, 19.0, 2.7, 19.0, PLINTH_H + 8.0, 2.5, 0.6, MAT.stucco);
-      box(groundGroup, 2.8, 8.0, 0.28, 1.25, PLINTH_H + 4.0, 19.0, MAT.wood); // Main teak door
-      box(groundGroup, 0.08, 2.2, 0.38, 1.1, PLINTH_H + 4.0, 19.1, MAT.darkMetal); // Left handle
-      box(groundGroup, 0.08, 2.2, 0.38, 1.4, PLINTH_H + 4.0, 19.1, MAT.darkMetal); // Right handle
-
-      // Pooja Room recessed wall at z = +21 (behind 4' Front Planter) + Planter box
-      wall(groundGroup, 4.0, 21.0, 10.5, 21.0, PLINTH_H, GF_H, 0.6, MAT.stone);
-      box(groundGroup, 3.2, 4.5, 0.22, 7.25, PLINTH_H + 5.5, 21.35, MAT.wood); // Pooja jali accent
-      box(groundGroup, 2.8, 4.1, 0.26, 7.25, PLINTH_H + 5.5, 21.38, MAT.glowWarm, false, false);
-      // Front Planter box (6.5' x 4')
-      box(groundGroup, 6.5, 1.8, 3.6, 7.25, PLINTH_H + 0.9, 23.0, MAT.stone);
-      addPlantCluster(groundGroup, 5.5, PLINTH_H + 1.8, 23.0, 0.95, true);
-      addPlantCluster(groundGroup, 8.8, PLINTH_H + 1.8, 23.0, 0.95, true);
-
-      // --- INNER PARTITIONS (4.5" = 0.38 ft, Sheet 3 Exact Grid) ---
-      const IW = 0.38;
-      // Rear row separator (z = -10)
-      wall(groundGroup, -17.5, -10.0, -12.0, -10.0, PLINTH_H, GF_H, IW, MAT.innerWall);
-      wall(groundGroup, -12.0, -10.0, -3.5, -10.0, PLINTH_H, GF_H, IW, MAT.innerWall);
-      wall(groundGroup, 0.0, -10.0, 8.5, -10.0, PLINTH_H, GF_H, IW, MAT.innerWall);
-      wall(groundGroup, 12.0, -10.0, 17.5, -10.0, PLINTH_H, GF_H, IW, MAT.innerWall);
-      // Rear room dividers
-      wall(groundGroup, -12.0, -24.5, -12.0, -10.0, PLINTH_H, GF_H, IW, MAT.innerWall); // Bath1/Dress1 | Master1
-      wall(groundGroup, 0.0, -24.5, 0.0, -10.0, PLINTH_H, GF_H, IW, MAT.innerWall);     // Master1 | Master2
-      wall(groundGroup, 12.0, -24.5, 12.0, -10.0, PLINTH_H, GF_H, IW, MAT.innerWall);   // Master2 | Bath2/Dress2
-      wall(groundGroup, -17.5, -15.0, -12.0, -15.0, PLINTH_H, GF_H, IW, MAT.innerWall); // Bath1 | Dress1
-      wall(groundGroup, 12.0, -15.0, 17.5, -15.0, PLINTH_H, GF_H, IW, MAT.innerWall);   // Bath2 | Dress2
-
-      // Middle & Front dividers
-      wall(groundGroup, -12.5, -10.0, -12.5, 24.5, PLINTH_H, GF_H, IW, MAT.innerWall);  // Bath3/Store/Wash | Bed3/Kitchen
-      wall(groundGroup, -17.5, 4.0, -1.5, 4.0, PLINTH_H, GF_H, IW, MAT.innerWall);      // Bath3/Bed3 | Store/Kitchen
-      wall(groundGroup, -17.5, 11.0, -12.5, 11.0, PLINTH_H, GF_H, IW, MAT.innerWall);   // Store | Wash
-      wall(groundGroup, -1.5, -10.0, -1.5, 24.5, PLINTH_H, GF_H, IW, MAT.innerWall);    // Bed3/Kitchen | Living/Foyer
-      wall(groundGroup, 4.0, 9.0, 4.0, 21.0, PLINTH_H, GF_H, IW, MAT.innerWall);        // Foyer | Pooja
-      wall(groundGroup, 10.5, 9.0, 10.5, 24.5, PLINTH_H, GF_H, IW, MAT.innerWall);      // Pooja | Stairs
-
-      // --- GROUND FLOOR INTERIOR FURNITURE (Visible in Cutaway & Exploded views!) ---
-      // Master Bed 1 (-6, -17.5) & Master Bed 2 (+6, -17.5)
-      [-6, 6].forEach((bx) => {
-        box(groundGroup, 6.2, 1.5, 7.0, bx, PLINTH_H + 0.75, -19.5, MAT.bedSheet);
-        box(groundGroup, 6.6, 3.6, 0.5, bx, PLINTH_H + 1.8, -23.0, MAT.wood);
-        box(groundGroup, 2.4, 0.4, 1.4, bx - 1.5, PLINTH_H + 1.65, -21.8, MAT.sofa);
-        box(groundGroup, 2.4, 0.4, 1.4, bx + 1.5, PLINTH_H + 1.65, -21.8, MAT.sofa);
+      // BEDROOM 3 (14'-0" × 15'-0": x = -18..-4, z = -9..+6)
+      box(groundGroup, 8.6, 0.05, 8.2, -13.0, PLINTH_H + 0.14, -1.6, MAT.rug, false, true);
+      // Queen Bed against left outer wall (x = -17.0)
+      box(groundGroup, 6.6, 1.1, 5.8, -13.6, PLINTH_H + 0.65, -1.6, MAT.darkWood);
+      box(groundGroup, 6.3, 0.72, 5.5, -13.6, PLINTH_H + 1.42, -1.6, MAT.bedSheet);
+      box(groundGroup, 4.2, 0.76, 5.6, -12.5, PLINTH_H + 1.45, -1.6, MAT.duvet);
+      box(groundGroup, 0.45, 3.4, 6.0, -16.9, PLINTH_H + 1.8, -1.6, MAT.wood);
+      // Nightstands
+      [-5.2, 2.0].forEach((nz) => {
+        box(groundGroup, 1.5, 1.5, 1.5, -16.2, PLINTH_H + 0.85, nz, MAT.wood);
+        box(groundGroup, 0.55, 0.75, 0.55, -16.2, PLINTH_H + 1.95, nz, MAT.glowWarm, false, false);
       });
-      // Bedroom 3 (-7, -3)
-      box(groundGroup, 5.5, 1.4, 6.5, -7.2, PLINTH_H + 0.7, -4.5, MAT.bedSheet);
-      box(groundGroup, 5.8, 3.2, 0.45, -7.2, PLINTH_H + 1.6, -7.8, MAT.wood);
+      // Wardrobes on top & bottom walls + Study Desk on right wall
+      box(groundGroup, 4.8, 7.4, 1.9, -10.5, PLINTH_H + 3.8, -7.8, MAT.wood);
+      box(groundGroup, 7.6, 7.4, 1.6, -13.4, PLINTH_H + 3.8, 5.0, MAT.wood);
+      box(groundGroup, 1.8, 2.45, 7.0, -5.1, PLINTH_H + 1.32, -4.0, MAT.wood); // Study desk + media console
+      box(groundGroup, 1.6, 1.6, 1.6, -6.5, PLINTH_H + 0.9, -5.8, MAT.sofa);   // Study chair
 
-      // Grand Living & Dining (x = -1.5..+18, z = -10..+9)
-      // L-shaped Sofa
-      box(groundGroup, 8.5, 1.6, 3.2, 7.5, PLINTH_H + 0.8, 3.5, MAT.sofa);
-      box(groundGroup, 3.2, 1.6, 6.5, 10.2, PLINTH_H + 0.8, 0.2, MAT.sofa);
-      box(groundGroup, 4.0, 1.1, 2.4, 6.2, PLINTH_H + 0.55, -0.5, MAT.wood); // Coffee table
-      // TV console on left living wall
-      box(groundGroup, 1.2, 1.6, 7.5, -0.5, PLINTH_H + 0.8, 0.5, MAT.wood);
-      // 6-seater Dining Table
-      box(groundGroup, 5.5, 2.4, 3.4, 6.5, PLINTH_H + 1.2, -6.2, MAT.marble);
+      // GRAND LIVING & DINING HALL (22'-0" × 20'-0": x = -4..+18, z = -9..+11)
+      // Living Area Rug (Upper-Right)
+      box(groundGroup, 10.5, 0.05, 9.6, 9.2, PLINTH_H + 0.14, -2.5, MAT.rug, false, true);
+      // L-Shaped Cream Sectional Sofa
+      box(groundGroup, 9.2, 1.5, 3.1, 9.5, PLINTH_H + 0.85, -6.5, MAT.sofa);  // Back section
+      box(groundGroup, 9.2, 2.6, 0.85, 9.5, PLINTH_H + 1.4, -7.75, MAT.sofa); // Backrest
+      box(groundGroup, 3.1, 1.5, 6.6, 5.0, PLINTH_H + 0.85, -3.2, MAT.sofa);  // Left return
+      box(groundGroup, 0.85, 2.6, 6.6, 3.85, PLINTH_H + 1.4, -3.2, MAT.sofa); // Left backrest
+      // Two accent armchairs
+      [7.8, 10.8].forEach((ax) => {
+        box(groundGroup, 2.3, 1.5, 2.3, ax, PLINTH_H + 0.85, 1.5, MAT.sofa);
+        box(groundGroup, 2.3, 2.4, 0.65, ax, PLINTH_H + 1.3, 2.4, MAT.sofa);
+      });
+      // Center Wooden Coffee Table
+      box(groundGroup, 4.2, 1.15, 2.6, 9.2, PLINTH_H + 0.68, -2.6, MAT.wood);
+      // TV Media Console & 75" Flat-Screen TV on Right Wall (x = +16.5)
+      box(groundGroup, 1.6, 1.75, 7.6, 16.3, PLINTH_H + 0.98, -2.2, MAT.wood);
+      box(groundGroup, 0.2, 3.4, 5.8, 17.05, PLINTH_H + 4.4, -2.2, MAT.tvDark);
+      // Framed Triptych Art on Rear Living Wall (z = -8.7)
+      [7.2, 9.5, 11.8].forEach((ax) => {
+        box(groundGroup, 1.9, 2.5, 0.14, ax, PLINTH_H + 5.6, -8.72, MAT.darkWood);
+        box(groundGroup, 1.6, 2.2, 0.18, ax, PLINTH_H + 5.6, -8.70, MAT.cushion);
+      });
+      addIndoorPot(groundGroup, 15.6, PLINTH_H + 0.12, -7.2, 0.9);
+      addIndoorPot(groundGroup, 15.6, PLINTH_H + 0.12, 2.8, 0.9);
 
-      // Modular Kitchen (x = -12.5..-1.5, z = +4..+25)
-      box(groundGroup, 2.2, 2.8, 14.0, -11.2, PLINTH_H + 1.4, 14.0, MAT.darkMetal);
-      box(groundGroup, 2.3, 0.2, 14.2, -11.2, PLINTH_H + 2.9, 14.0, MAT.marble);
-      box(groundGroup, 3.2, 2.8, 7.0, -5.8, PLINTH_H + 1.4, 14.5, MAT.wood); // Island counter
-      box(groundGroup, 3.4, 0.2, 7.2, -5.8, PLINTH_H + 2.9, 14.5, MAT.marble);
+      // 6-Seater Solid Teak Dining Table (Lower-Right: centered at x = +9.5, z = +6.5)
+      box(groundGroup, 6.8, 0.25, 3.6, 9.5, PLINTH_H + 2.55, 6.5, MAT.wood);
+      [[-3.0, -1.4], [3.0, -1.4], [-3.0, 1.4], [3.0, 1.4]].forEach(([lx, lz]) => {
+        box(groundGroup, 0.28, 2.45, 0.28, 9.5 + lx, PLINTH_H + 1.3, 6.5 + lz, MAT.darkWood);
+      });
+      // 6 Dining Chairs (2 top, 2 bottom, 1 left, 1 right)
+      [8.0, 11.0].forEach((cx) => {
+        box(groundGroup, 1.5, 1.5, 1.5, cx, PLINTH_H + 0.85, 4.1, MAT.wood);
+        box(groundGroup, 1.5, 2.9, 0.24, cx, PLINTH_H + 1.55, 3.45, MAT.darkWood);
+        box(groundGroup, 1.5, 1.5, 1.5, cx, PLINTH_H + 0.85, 8.9, MAT.wood);
+        box(groundGroup, 1.5, 2.9, 0.24, cx, PLINTH_H + 1.55, 9.55, MAT.darkWood);
+      });
+      [5.4, 13.6].forEach((cx) => {
+        box(groundGroup, 1.5, 1.5, 1.5, cx, PLINTH_H + 0.85, 6.5, MAT.wood);
+      });
 
-      // Pooja Mandir altar
-      box(groundGroup, 3.8, 3.0, 2.2, 7.25, PLINTH_H + 1.5, 18.8, MAT.wood);
+      // ISLAND KITCHEN (14'-0" × 19'-0": x = -18..-4, z = +6..+25)
+      // C-Shaped Modular Granite Countertop + Base Cabinets
+      // Top counter arm (z = +7.5, x = -17.1 to -9.0)
+      box(groundGroup, 8.2, 2.7, 2.2, -13.0, PLINTH_H + 1.45, 7.45, MAT.darkWood);
+      box(groundGroup, 8.4, 0.18, 2.35, -13.0, PLINTH_H + 2.88, 7.45, MAT.granite);
+      // Left counter run (x = -16.1, z = +8.5 to +24.1)
+      box(groundGroup, 2.2, 2.7, 15.6, -16.05, PLINTH_H + 1.45, 16.3, MAT.darkWood);
+      box(groundGroup, 2.35, 0.18, 15.8, -16.05, PLINTH_H + 2.88, 16.3, MAT.granite);
+      // Front counter run under sink window (z = +23.1, x = -15.0 to -4.6)
+      box(groundGroup, 10.6, 2.7, 2.2, -9.8, PLINTH_H + 1.45, 23.05, MAT.darkWood);
+      box(groundGroup, 10.8, 0.18, 2.35, -9.8, PLINTH_H + 2.88, 23.05, MAT.granite);
+      // Double Stainless Sink under Front Window (x = -11.0, z = +23.05)
+      box(groundGroup, 3.0, 0.12, 1.5, -11.0, PLINTH_H + 2.98, 23.05, MAT.steel);
+      // Gas Hob & Stainless Chimney Hood on Left Counter (x = -16.1, z = +16.2)
+      box(groundGroup, 1.6, 0.14, 2.8, -16.0, PLINTH_H + 3.0, 16.2, MAT.darkMetal);
+      box(groundGroup, 1.8, 1.6, 3.0, -16.2, PLINTH_H + 6.4, 16.2, MAT.steel);
+      box(groundGroup, 0.9, 3.0, 1.1, -16.5, PLINTH_H + 8.6, 16.2, MAT.steel);
+      // Double-Door Stainless Refrigerator (x = -15.8, z = +12.2)
+      box(groundGroup, 2.4, 6.2, 2.8, -15.9, PLINTH_H + 3.2, 12.2, MAT.steel);
+      // CENTRAL GRANITE ISLAND COUNTER (3'-6" × 8'-0": centered at x = -10.4, z = +15.8)
+      box(groundGroup, 3.4, 2.75, 7.8, -10.4, PLINTH_H + 1.48, 15.8, MAT.darkWood);
+      box(groundGroup, 3.7, 0.2, 8.1, -10.4, PLINTH_H + 2.94, 15.8, MAT.granite);
+      colliders.push({ minX: -12.3, maxX: -8.5, minZ: 11.7, maxZ: 19.9 }); // Island collision
+      // 3 Bar Stools on Right Side of Island
+      [13.4, 15.8, 18.2].forEach((sz) => {
+        box(groundGroup, 1.25, 2.0, 1.25, -7.8, PLINTH_H + 1.1, sz, MAT.sofa);
+        box(groundGroup, 0.22, 2.7, 1.25, -7.2, PLINTH_H + 1.45, sz, MAT.wood);
+      });
 
-      // Ground Floor Staircase flight inside Glass Tower (x = +10.5..+18, z = +9..+25)
-      for (let i = 0; i < 12; i++) {
-        const yStep = PLINTH_H + 0.45 + i * 0.88;
-        const zStep = 12.0 + (i < 6 ? i * 1.4 : (11 - i) * 1.4);
-        const xStep = i < 6 ? 12.4 : 16.0;
-        box(groundGroup, 3.2, 0.28, 1.25, xStep, yStep, zStep, MAT.wood);
+      // POOJA ROOM (4'-6" × 8'-0": x = -4.0..+0.5, z = +11.0..+19.0)
+      // Carved teak wood decorative back panel + raised sacred altar on left wall
+      box(groundGroup, 0.25, 8.4, 7.2, -3.65, PLINTH_H + 4.3, 15.0, MAT.darkWood);
+      box(groundGroup, 1.9, 2.2, 5.4, -2.7, PLINTH_H + 1.2, 15.0, MAT.wood);
+      box(groundGroup, 2.0, 0.16, 5.6, -2.7, PLINTH_H + 2.38, 15.0, MAT.marble);
+      // Brass Kalash / Mandir Shikhar & Warm Sanctuary Diya Glow
+      const diya = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 0.55, 10), MAT.brass);
+      diya.position.set(-2.7, PLINTH_H + 2.72, 15.0);
+      groundGroup.add(diya);
+      box(groundGroup, 0.35, 0.35, 0.35, -2.7, PLINTH_H + 3.2, 15.0, MAT.glowWarm, false, false);
+      // Hanging Brass Temple Bells
+      [13.8, 15.0, 16.2].forEach((bz) => {
+        const bell = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.42, 8), MAT.brass);
+        bell.position.set(-1.6, PLINTH_H + 7.2, bz);
+        groundGroup.add(bell);
+      });
+
+      // ENTRY VERANDAH PLANTERS (4 Lush Corner Pots matching 3D render!)
+      [[-3.0, 20.1], [9.4, 20.1], [-3.0, 24.0], [9.4, 24.0]].forEach(([px, pz]) => {
+        addIndoorPot(groundGroup, px, PLINTH_H + 0.15, pz, 0.92);
+      });
+
+      // -------------------------------------------------------------------------
+      // 6D. MATHEMATICALLY EXACT DOG-LEG STAIRCASE (BLONDEL LAW: 2R + T = 23.7")
+      //     Tower: x = +10.5 to +18.0 (7'-6"), z = +11.0 to +25.0 (14'-0")
+      //     Floor-to-Floor = 11.0 ft (132") => 20 Risers × 0.55 ft (6.6")
+      //     Tread = 0.875 ft (10.5"), Pitch θ = atan(6.6/10.5) = 32.15°
+      // -------------------------------------------------------------------------
+      const NUM_RISERS = 20;
+      const HALF_FLIGHT = 10;
+      const RISER_H = (FF_BASE - PLINTH_H) / NUM_RISERS; // 11.0 / 20 = 0.55 ft (6.6")
+      const TREAD_D = 0.875; // 10.5"
+      const FLIGHT_W = 3.25; // 3'-3" clear flight width (2 flights + 6" stairwell gap)
+
+      // Flight 1 (Left Flight, x = 12.45): 10 steps rising from z = +22.2 toward rear landing z = +14.3
+      for (let i = 0; i < HALF_FLIGHT; i++) {
+        const yStep = PLINTH_H + (i + 1) * RISER_H;
+        const zStep = 21.8 - i * TREAD_D;
+        box(groundGroup, FLIGHT_W, RISER_H, TREAD_D + 0.08, 12.45, yStep - RISER_H / 2, zStep, MAT.darkGranite);
       }
-      // Ground floor Solid Masonry Staircase Tower with narrow daylight slit & jaali louvers (low-glass)
-      wall(groundGroup, 10.5, 24.625, 13.0, 24.625, PLINTH_H, GF_H, 0.75, MAT.stone);
-      wall(groundGroup, 15.5, 24.625, 18.0, 24.625, PLINTH_H, GF_H, 0.75, MAT.stone);
-      wall(groundGroup, 13.0, 24.625, 15.5, 24.625, PLINTH_H, 2.2, 0.75, MAT.stone);
-      box(groundGroup, 2.5, 8.3, 0.18, 14.25, PLINTH_H + 6.35, 24.625, MAT.frostedGlass, false, false);
-      for (let jy = PLINTH_H + 2.8; jy <= PLINTH_H + 10.0; jy += 1.1) {
-        box(groundGroup, 2.5, 0.18, 0.35, 14.25, jy, 24.75, MAT.wood); // Teak jaali fins
-      }
-      // Right side of staircase tower: solid stucco wall with small ventilated slit
-      wall(groundGroup, 17.625, 9.5, 17.625, 15.5, PLINTH_H, GF_H, 0.75, MAT.stucco);
-      wall(groundGroup, 17.625, 18.0, 17.625, 25.0, PLINTH_H, GF_H, 0.75, MAT.stucco);
-      wall(groundGroup, 17.625, 15.5, 17.625, 18.0, PLINTH_H, 3.0, 0.75, MAT.stucco);
-      box(groundGroup, 0.18, 5.5, 2.5, 17.625, PLINTH_H + 5.75, 16.75, MAT.frostedGlass, false, false);
-      wall(groundGroup, 17.625, 15.5, 17.625, 18.0, PLINTH_H + 8.5, 2.0, 0.75, MAT.stucco);
+      // Mid-Landing Slab at y = PLINTH_H + 5.5 ft (z = +11.2 to +13.9, full width 6.7')
+      const midLandingY = PLINTH_H + HALF_FLIGHT * RISER_H;
+      box(groundGroup, 6.75, 0.45, 2.75, 14.2, midLandingY - 0.225, 12.6, MAT.darkGranite);
 
-      // Ground Floor Warm Interior Lights
-      addWarmLight(8, 8.5, 0, 1.4, 28);       // Living Hall
-      addWarmLight(14.25, 8.5, 19, 1.5, 24);  // Staircase GF
-      addWarmLight(1.25, 8.5, 22, 1.1, 18);   // Entry Verandah
+      // Flight 2 (Right Flight, x = 15.95): 10 steps rising from z = +14.0 toward front z = +21.9 up to First Floor
+      for (let i = 0; i < HALF_FLIGHT; i++) {
+        const yStep = midLandingY + (i + 1) * RISER_H;
+        const zStep = 14.3 + i * TREAD_D;
+        box(groundGroup, FLIGHT_W, RISER_H, TREAD_D + 0.08, 15.95, yStep - RISER_H / 2, zStep, MAT.darkGranite);
+      }
+      // Stainless Steel Central Handrail along Stairwell
+      const railLen = Math.hypot(HALF_FLIGHT * TREAD_D, HALF_FLIGHT * RISER_H);
+      const railPitch = Math.atan2(HALF_FLIGHT * RISER_H, HALF_FLIGHT * TREAD_D);
+      const rail1 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, railLen), MAT.steel);
+      rail1.position.set(14.1, PLINTH_H + 2.75 + 2.8, 17.85);
+      rail1.rotation.x = railPitch;
+      groundGroup.add(rail1);
+      const rail2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, railLen), MAT.steel);
+      rail2.position.set(14.3, midLandingY + 2.75 + 2.8, 18.25);
+      rail2.rotation.x = -railPitch;
+      groundGroup.add(rail2);
+
+      // Ground Floor Warm Interior Point Lights
+      addWarmLight(8.5, 8.8, -1.0, 1.35, 30);      // Living & Dining Hall
+      addWarmLight(-10.5, 8.5, 15.5, 1.15, 24);    // Island Kitchen
+      addWarmLight(-2.0, 7.5, 15.0, 1.25, 14, 0xffaa44); // Pooja Room Golden Glow
+      addWarmLight(4.0, 8.2, 21.5, 1.15, 20);      // Entry Verandah
+      addWarmLight(14.25, 8.8, 18.0, 1.2, 22);     // Staircase Tower
 
       // =========================================================================
-      // 6. FIRST FLOOR (SHEET 4 — STRICTLY G+1, y = 12.0 to 23.2)
+      // 7. FIRST FLOOR (SHEET 4 — STRICTLY G+1, y = 12.5 to 22.7)
       // =========================================================================
       const firstFloorGroup = new THREE.Group();
       scene.add(firstFloorGroup);
 
-      const FF_BASE = 12.6; // Slab from 12.0 to 12.6
-      const FF_H = 10.2;
-      const FF_TOP = FF_BASE + FF_H; // 22.8 ft
+      // Main First Floor RCC Slab (with Stairwell cutout at x=+10.5..+17.5, z=+11.5..+24.5)
+      // Left & Rear main slab sections
+      box(firstFloorGroup, 37.0, SLAB_T, 37.0, 0, GF_TOP + SLAB_T / 2, -7.0, MAT.stucco);
+      box(firstFloorGroup, 29.0, SLAB_T, 14.5, -4.0, GF_TOP + SLAB_T / 2, 18.25, MAT.stucco);
+      // First Floor Flooring Zones
+      box(firstFloorGroup, 35.6, 0.12, 13.5, 0, FF_BASE + 0.06, -18.25, MAT.terraceTile, false, true);
+      box(firstFloorGroup, 18.0, 0.14, 22.0, -9.0, FF_BASE + 0.07, -0.5, MAT.woodDeck, false, true);
+      box(firstFloorGroup, 18.0, 0.12, 14.5, -9.0, FF_BASE + 0.06, 17.75, MAT.terraceTile, false, true);
+      box(firstFloorGroup, 4.0, 0.14, 36.5, 2.0, FF_BASE + 0.07, 6.75, MAT.woodDeck, false, true);
+      box(firstFloorGroup, 14.0, 0.14, 16.0, 11.0, FF_BASE + 0.07, 3.0, MAT.carpet, false, true);
+      box(firstFloorGroup, 14.0, 0.14, 6.5, 11.0, FF_BASE + 0.07, -8.25, MAT.bathTile, false, true);
 
-      // Main First Floor RCC Slab (36' x 50' + sleek overhang chajja)
-      box(firstFloorGroup, 37.2, 0.65, 51.2, 0, 12.3, 0, MAT.stucco);
-      // Cutaway / Deck flooring zones on First Floor
-      box(firstFloorGroup, 35.6, 0.12, 13.5, 0, FF_BASE + 0.06, -18.25, MAT.terraceTile, false, true);   // Rear Open Sky Terrace
-      box(firstFloorGroup, 18.0, 0.14, 22.0, -9.0, FF_BASE + 0.07, -0.5, MAT.woodDeck, false, true);     // Pergola Lounge Deck
-      box(firstFloorGroup, 18.0, 0.12, 14.5, -9.0, FF_BASE + 0.06, 17.75, MAT.terraceTile, false, true); // Outdoor Dining
-      box(firstFloorGroup, 4.0, 0.14, 36.5, 2.0, FF_BASE + 0.07, 6.75, MAT.woodDeck, false, true);       // Central 4' Open Deck
-      box(firstFloorGroup, 14.0, 0.14, 16.0, 11.0, FF_BASE + 0.07, 3.0, MAT.carpet, false, true);        // Movie Room Carpet
-      box(firstFloorGroup, 14.0, 0.14, 6.5, 11.0, FF_BASE + 0.07, -8.25, MAT.bathTile, false, true);     // Snack + Bath
-
-      // --- VILLAGE-FRIENDLY SOLID PARAPET + MS IRON RAILING (Zero glass railing!) ---
-      wall(firstFloorGroup, -18.0, 24.7, 4.2, 24.7, FF_BASE, 2.1, 0.6, MAT.stucco); // Solid 2.1' front parapet
+      // Village-Friendly Solid Parapet + MS Iron Railing
+      wall(firstFloorGroup, -18.0, 24.7, 4.2, 24.7, FF_BASE, 2.1, 0.6, MAT.stucco);
       [2.6, 3.1, 3.55].forEach((ry) => box(firstFloorGroup, 22.2, 0.12, 0.16, -6.9, FF_BASE + ry, 24.7, MAT.darkMetal));
       for (let px = -17.8; px <= 4.2; px += 4.4) box(firstFloorGroup, 0.22, 1.5, 0.22, px, FF_BASE + 2.85, 24.7, MAT.darkMetal);
-      // Left-side terrace solid parapet + MS railing (front-left Outdoor Dining)
       wall(firstFloorGroup, -17.7, 10.5, -17.7, 25.0, FF_BASE, 2.1, 0.6, MAT.stucco);
       [2.6, 3.1, 3.55].forEach((ry) => box(firstFloorGroup, 0.16, 0.12, 14.5, -17.7, FF_BASE + ry, 17.75, MAT.darkMetal));
       for (let pz = 11.0; pz <= 24.6; pz += 3.4) box(firstFloorGroup, 0.22, 1.5, 0.22, -17.7, FF_BASE + 2.85, pz, MAT.darkMetal);
 
-      // --- REAR OPEN SKY TERRACE PARAPET & LUSH PLANTERS (36' x 13.5') ---
-      wall(firstFloorGroup, -18, -24.7, 18, -24.7, FF_BASE, 3.4, 0.6, MAT.stucco);    // Rear parapet
-      wall(firstFloorGroup, -17.7, -25, -17.7, -11.5, FF_BASE, 3.4, 0.6, MAT.stucco); // Rear-left parapet
-      wall(firstFloorGroup, 17.7, -25, 17.7, -11.5, FF_BASE, 3.4, 0.6, MAT.stucco);   // Rear-right parapet
-      // Perimeter Rear Planter Troughs
+      // Rear Open Sky Terrace Parapet & Planters
+      wall(firstFloorGroup, -18, -24.7, 18, -24.7, FF_BASE, 3.4, 0.6, MAT.stucco);
+      wall(firstFloorGroup, -17.7, -25, -17.7, -11.5, FF_BASE, 3.4, 0.6, MAT.stucco);
+      wall(firstFloorGroup, 17.7, -25, 17.7, -11.5, FF_BASE, 3.4, 0.6, MAT.stucco);
       box(firstFloorGroup, 34.4, 1.4, 1.8, 0, FF_BASE + 0.7, -23.4, MAT.stone);
-      for (let px = -14; px <= 14; px += 4.6) {
-        addPlantCluster(firstFloorGroup, px, FF_BASE + 1.4, -23.4, 0.9, true);
-      }
-      addPlantCluster(firstFloorGroup, -16.5, FF_BASE + 0.4, -17.5, 0.95, true);
-      addPlantCluster(firstFloorGroup, 16.5, FF_BASE + 0.4, -17.5, 0.95, true);
+      for (let px = -14; px <= 14; px += 4.6) addPlantCluster(firstFloorGroup, px, FF_BASE + 1.4, -23.4, 0.85, true);
 
-      // --- WOODEN PERGOLA LOUNGE (Middle-Left: 18'-0" × 22'-0", x = -18..0, z = -11.5..+10.5) ---
+      // Wooden Pergola Lounge
       const PERG_H = 9.4;
-      // 4 Charcoal Steel Corner Columns
       [[-17.4, -11.0], [-0.6, -11.0], [-17.4, 10.0], [-0.6, 10.0]].forEach(([cx, cz]) => {
         box(firstFloorGroup, 0.55, PERG_H, 0.55, cx, FF_BASE + PERG_H / 2, cz, MAT.darkMetal);
       });
-      // Steel Perimeter Beams
       box(firstFloorGroup, 17.4, 0.65, 0.55, -9.0, FF_BASE + PERG_H, -11.0, MAT.darkMetal);
       box(firstFloorGroup, 17.4, 0.65, 0.55, -9.0, FF_BASE + PERG_H, 10.0, MAT.darkMetal);
       box(firstFloorGroup, 0.55, 0.65, 21.6, -17.4, FF_BASE + PERG_H, -0.5, MAT.darkMetal);
       box(firstFloorGroup, 0.55, 0.65, 21.6, -0.6, FF_BASE + PERG_H, -0.5, MAT.darkMetal);
-      // Slatted Teak Wood Pergola Roof Louvers
       for (let pz = -10.2; pz <= 9.4; pz += 1.05) {
         box(firstFloorGroup, 16.4, 0.42, 0.26, -9.0, FF_BASE + PERG_H - 0.1, pz, MAT.wood);
       }
-      // Side vertical teak privacy slats on left pergola edge
-      for (let pz = -9.5; pz <= 8.5; pz += 1.2) {
-        box(firstFloorGroup, 0.16, PERG_H - 0.8, 0.24, -17.4, FF_BASE + (PERG_H - 0.8) / 2, pz, MAT.wood);
-      }
-      // Pergola Outdoor L-Sofa + Fire-Pit Coffee Table
       box(firstFloorGroup, 10.5, 1.5, 3.2, -9.5, FF_BASE + 0.75, -6.5, MAT.sofa);
       box(firstFloorGroup, 3.2, 1.5, 9.0, -13.2, FF_BASE + 0.75, -1.0, MAT.sofa);
       box(firstFloorGroup, 4.4, 1.2, 3.4, -7.8, FF_BASE + 0.6, 0.5, MAT.stone);
-      box(firstFloorGroup, 1.8, 0.35, 0.8, -7.8, FF_BASE + 1.3, 0.5, MAT.glowWarm, false, false); // Fire-pit glow
-      // Warm hanging Edison fairy bulbs beneath Pergola roof
-      for (let fz = -8.5; fz <= 8.5; fz += 4.25) {
-        for (let fx = -15.5; fx <= -2.5; fx += 3.25) {
-          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), MAT.glowWarm);
-          bulb.position.set(fx, FF_BASE + PERG_H - 0.75, fz);
-          firstFloorGroup.add(bulb);
-        }
-      }
+      box(firstFloorGroup, 1.8, 0.35, 0.8, -7.8, FF_BASE + 1.3, 0.5, MAT.glowWarm, false, false);
 
-      // --- OUTDOOR DINING (Front-Left: 18' × 14.5', x = -18..0, z = +10.5..+25) ---
+      // Outdoor Dining (Front-Left)
       box(firstFloorGroup, 7.2, 2.4, 3.8, -9.0, FF_BASE + 1.2, 17.5, MAT.wood);
       [-11.4, -9.0, -6.6].forEach((cx) => {
         box(firstFloorGroup, 1.3, 1.6, 1.3, cx, FF_BASE + 0.8, 14.8, MAT.sofa);
         box(firstFloorGroup, 1.3, 1.6, 1.3, cx, FF_BASE + 0.8, 20.2, MAT.sofa);
       });
 
-      // --- RIGHT-SIDE PUKKA RCC BLOCK (Movie Room 14×16, Snack 7×6.5, Bath 7×6.5, Landing 6.5×7) ---
-      // Movie Room + Snack/Bath Outer Walls
-      wall(firstFloorGroup, 4.0, -11.5, 18.0, -11.5, FF_BASE, FF_H, 0.75, MAT.stucco); // Rear of Snack/Bath
-      wall(firstFloorGroup, 17.625, -11.5, 17.625, 11.0, FF_BASE, FF_H, 0.75, MAT.stone); // Right exterior (Charcoal stone!)
-      wall(firstFloorGroup, 4.375, -11.5, 4.375, 18.0, FF_BASE, FF_H, 0.75, MAT.stucco);  // Left wall facing Open Deck
-      // Front wall of Landing/Parapet (x = +4..+10.5)
-      wall(firstFloorGroup, 4.0, 18.0, 10.5, 18.0, FF_BASE, FF_H, 0.75, MAT.stone);
-      wall(firstFloorGroup, 4.0, 24.7, 10.5, 24.7, FF_BASE, 3.4, 0.6, MAT.stucco); // Front parapet slab (6.5×7)
-      // Inner partitions of First Floor RCC block
-      wall(firstFloorGroup, 4.3, -5.0, 17.6, -5.0, FF_BASE, FF_H, 0.4, MAT.innerWall);   // Snack/Bath | Movie Room
-      wall(firstFloorGroup, 11.0, -11.5, 11.0, -5.0, FF_BASE, FF_H, 0.4, MAT.innerWall); // Snack | Bath
-      wall(firstFloorGroup, 4.3, 11.0, 17.6, 11.0, FF_BASE, FF_H, 0.4, MAT.innerWall);   // Movie Room | Landing/Stairs
+      // First Floor Pukka RCC Block (Movie Room + Snack/Bath + Staircase Tower)
+      wall(firstFloorGroup, 4.0, -11.5, 18.0, -11.5, FF_BASE, FF_H, OW, MAT.stucco);
+      wall(firstFloorGroup, 17.625, -11.5, 17.625, 11.0, FF_BASE, FF_H, OW, MAT.stone);
+      wall(firstFloorGroup, 4.375, -11.5, 4.375, 18.0, FF_BASE, FF_H, OW, MAT.stucco);
+      wall(firstFloorGroup, 4.0, 18.0, 10.5, 18.0, FF_BASE, FF_H, OW, MAT.stone);
+      wall(firstFloorGroup, 4.0, 24.7, 10.5, 24.7, FF_BASE, 3.4, 0.6, MAT.stucco);
+      wall(firstFloorGroup, 4.3, -5.0, 17.6, -5.0, FF_BASE, FF_H, 0.4, MAT.innerWall);
+      wall(firstFloorGroup, 11.0, -11.5, 11.0, -5.0, FF_BASE, FF_H, 0.4, MAT.innerWall);
+      wall(firstFloorGroup, 4.3, 11.0, 17.6, 11.0, FF_BASE, FF_H, 0.4, MAT.innerWall);
 
-      // Movie Room Interior (Two-Tier Recliners + 150" Projection Screen!)
-      box(firstFloorGroup, 10.5, 5.4, 0.25, 11.0, FF_BASE + 5.2, 10.4, MAT.screen, false, false); // Big screen on front movie wall
-      box(firstFloorGroup, 11.2, 1.4, 1.4, 11.0, FF_BASE + 0.7, 9.8, MAT.darkMetal); // AV console
-      // Elevated rear tier platform
+      // Movie Room Interior
+      box(firstFloorGroup, 10.5, 5.4, 0.25, 11.0, FF_BASE + 5.2, 10.4, MAT.screen, false, false);
+      box(firstFloorGroup, 11.2, 1.4, 1.4, 11.0, FF_BASE + 0.7, 9.8, MAT.darkMetal);
       box(firstFloorGroup, 12.6, 0.9, 5.2, 11.0, FF_BASE + 0.45, -1.5, MAT.carpet);
-      // 2 rows of 3 plush cognac leather cinema recliners
       [7.8, 11.0, 14.2].forEach((rx) => {
         box(firstFloorGroup, 2.3, 2.4, 2.6, rx, FF_BASE + 1.2, 3.5, MAT.leather);
         box(firstFloorGroup, 2.3, 2.4, 2.6, rx, FF_BASE + 2.1, -1.6, MAT.leather);
       });
-      // Snack Bar counter
       box(firstFloorGroup, 5.2, 2.8, 1.8, 7.6, FF_BASE + 1.4, -10.0, MAT.wood);
 
-      // --- FIRST FLOOR MASONRY STAIRCASE TOWER (Low-glass jaali & vertical slit, x = +10.5..+18, z = +11..+25) ---
-      wall(firstFloorGroup, 10.5, 24.625, 13.0, 24.625, FF_BASE, FF_H, 0.75, MAT.stone);
-      wall(firstFloorGroup, 15.5, 24.625, 18.0, 24.625, FF_BASE, FF_H, 0.75, MAT.stone);
-      wall(firstFloorGroup, 13.0, 24.625, 15.5, 24.625, FF_BASE + 8.4, 1.8, 0.75, MAT.stone);
+      // First Floor Masonry Staircase Tower with Low-Glass Jaali Slit
+      wall(firstFloorGroup, 10.5, 24.625, 13.0, 24.625, FF_BASE, FF_H, OW, MAT.stone);
+      wall(firstFloorGroup, 15.5, 24.625, 18.0, 24.625, FF_BASE, FF_H, OW, MAT.stone);
+      wall(firstFloorGroup, 13.0, 24.625, 15.5, 24.625, FF_BASE + 8.4, 1.8, OW, MAT.stone);
       box(firstFloorGroup, 2.5, 8.4, 0.18, 14.25, FF_BASE + 4.2, 24.625, MAT.frostedGlass, false, false);
       for (let jy = FF_BASE + 0.8; jy <= FF_BASE + 8.0; jy += 1.1) {
         box(firstFloorGroup, 2.5, 0.18, 0.35, 14.25, jy, 24.75, MAT.wood);
       }
-      wall(firstFloorGroup, 17.625, 11.0, 17.625, 15.5, FF_BASE, FF_H, 0.75, MAT.stucco);
-      wall(firstFloorGroup, 17.625, 18.0, 17.625, 25.0, FF_BASE, FF_H, 0.75, MAT.stucco);
-      wall(firstFloorGroup, 17.625, 15.5, 17.625, 18.0, FF_BASE, 2.6, 0.75, MAT.stucco);
-      box(firstFloorGroup, 0.18, 5.4, 2.5, 17.625, FF_BASE + 5.3, 16.75, MAT.frostedGlass, false, false);
-      wall(firstFloorGroup, 17.625, 15.5, 17.625, 18.0, FF_BASE + 8.0, 2.2, 0.75, MAT.stucco);
+      wall(firstFloorGroup, 17.625, 11.0, 17.625, 16.0, FF_BASE, FF_H, OW, MAT.stucco);
+      wall(firstFloorGroup, 17.625, 18.5, 17.625, 25.0, FF_BASE, FF_H, OW, MAT.stucco);
+      wall(firstFloorGroup, 17.625, 16.0, 17.625, 18.5, FF_BASE, 2.6, OW, MAT.stucco);
+      box(firstFloorGroup, 0.18, 5.4, 2.5, 17.625, FF_BASE + 5.3, 17.25, MAT.frostedGlass, false, false);
+      wall(firstFloorGroup, 17.625, 16.0, 17.625, 18.5, FF_BASE + 8.0, 2.2, OW, MAT.stucco);
 
-      // Upper flight stairs visible inside tower
-      for (let i = 0; i < 6; i++) {
-        box(firstFloorGroup, 3.2, 0.28, 1.25, 15.8, FF_BASE + 0.5 + i * 0.75, 21.5 - i * 1.4, MAT.wood);
-      }
+      addWarmLight(-9, 20.5, 0, 1.5, 30);
+      addWarmLight(14.25, 20.5, 19, 1.4, 24);
 
-      // First Floor Warm Lights
-      addWarmLight(-9, 20.5, 0, 1.6, 30);    // Pergola Lounge
-      addWarmLight(14.25, 20.5, 19, 1.5, 26); // Staircase FF
-      addWarmLight(11, 20.5, 3, 0.9, 22);     // Movie Room ambient
-
-      // --- FIRST FLOOR ROOF SLAB GROUP (Hidden in "1st Floor Open" cutaway!) ---
       const firstFloorRoofGroup = new THREE.Group();
       firstFloorGroup.add(firstFloorRoofGroup);
-      // Flat RCC roof over Movie Room + Snack/Bath (x = +3.6..+18.4, z = -12.0..+18.4)
       box(firstFloorRoofGroup, 15.2, 0.75, 30.8, 11.0, FF_TOP + 0.35, 3.2, MAT.stucco);
-      // Sleek cantilevered roof over Glass Staircase Tower (x = +10.2..+18.6, z = +10.8..+25.6)
       box(firstFloorRoofGroup, 8.8, 0.7, 15.2, 14.4, FF_TOP + 0.85, 18.2, MAT.darkMetal);
-      box(firstFloorRoofGroup, 8.4, 0.22, 14.8, 14.4, FF_TOP + 0.42, 18.2, MAT.wood); // Warm wooden soffit
-      // Roof parapet trim
+      box(firstFloorRoofGroup, 8.4, 0.22, 14.8, 14.4, FF_TOP + 0.42, 18.2, MAT.wood);
       box(firstFloorRoofGroup, 14.8, 1.1, 0.45, 11.0, FF_TOP + 1.15, -11.7, MAT.stucco);
       box(firstFloorRoofGroup, 0.45, 1.1, 30.0, 3.8, FF_TOP + 1.15, 3.2, MAT.stucco);
 
       // =========================================================================
-      // 7. 15-COLUMN RCC STRUCTURAL GRID OVERLAY (TOGGLEABLE)
+      // 8. 16-COLUMN RCC STRUCTURAL GRID OVERLAY (C1–C16: 9" × 15" = 0.75' × 1.25')
       // =========================================================================
       const columnsGroup = new THREE.Group();
       columnsGroup.visible = false;
       scene.add(columnsGroup);
 
-      PRIMARY_15_COLS.forEach(([cx, cz]) => {
-        const isFirstFloorRCC = (cx >= 4 && cz >= -11.5) || (cx >= 10 && cz >= 9);
-        const colH = isFirstFloorRCC ? 23.8 : 13.0;
-        box(columnsGroup, 1.15, colH, 1.15, cx, colH / 2, cz, MAT.colHighlight, false, false);
+      PILLARS_16.forEach((p) => {
+        const isFirstFloorRCC = (p.x >= 10.0 && p.z >= 6.0) || (p.x >= 10.0 && p.z >= -9.0);
+        const colH = isFirstFloorRCC ? 23.4 : 12.6;
+        box(columnsGroup, 0.85, colH, 1.30, p.x, colH / 2, p.z, MAT.colHighlight, false, false);
       });
 
       // =========================================================================
-      // 8. CUSTOM 360° ORBIT + PAN + ZOOM CAMERA CONTROLLER
+      // 9. REAL SOLAR PHYSICS ENGINE (LATITUDE 19.88° N — MAHARASHTRA, INDIA)
+      // =========================================================================
+      const solarSlider = document.getElementById('solar-slider');
+      const solarTimeLabel = document.getElementById('solar-time-label');
+      const solarAltEl = document.getElementById('solar-alt');
+      const solarAzEl = document.getElementById('solar-az');
+      const solarKelvinEl = document.getElementById('solar-kelvin');
+      const solarShadowEl = document.getElementById('solar-shadow');
+
+      let currentLight = 'day';
+
+      function kelvinToHex(kelvin) {
+        // Approximate blackbody radiation color temperature (2400K–6500K)
+        const t = Math.max(2400, Math.min(6500, kelvin)) / 100;
+        let r, g, b;
+        r = 255;
+        g = Math.max(0, Math.min(255, 99.47 * Math.log(t) - 161.12));
+        b = t <= 19 ? 0 : Math.max(0, Math.min(255, 138.52 * Math.log(t - 10) - 305.04));
+        return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b);
+      }
+
+      function applySolarPhysics(hourFloat) {
+        const hrs = Math.floor(hourFloat);
+        const mins = Math.round((hourFloat - hrs) * 60);
+        solarTimeLabel.textContent = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+
+        // Solar hour angle H = 15° * (t - 12), Latitude φ = 19.88°, Declination δ ≈ 10° (pleasant clear season)
+        const phi = 19.88 * Math.PI / 180;
+        const delta = 10.0 * Math.PI / 180;
+        const H = (hourFloat - 12.0) * 15.0 * Math.PI / 180;
+
+        const sinAlt = Math.sin(phi) * Math.sin(delta) + Math.cos(phi) * Math.cos(delta) * Math.cos(H);
+        const alt = Math.asin(Math.max(-1, Math.min(1, sinAlt)));
+        const altDeg = alt * 180 / Math.PI;
+
+        const cosAz = (Math.sin(delta) - Math.sin(alt) * Math.sin(phi)) / (Math.cos(alt) * Math.cos(phi) + 1e-6);
+        let az = Math.acos(Math.max(-1, Math.min(1, cosAz)));
+        if (hourFloat > 12.0) az = 2 * Math.PI - az;
+        const azDeg = az * 180 / Math.PI;
+
+        // Position directional sun on 90-ft radius sphere
+        const r = 92;
+        const safeAlt = Math.max(0.08, alt);
+        sunLight.position.set(
+          r * Math.cos(safeAlt) * Math.sin(az),
+          Math.max(8, r * Math.sin(safeAlt)),
+          r * Math.cos(safeAlt) * Math.cos(az)
+        );
+
+        const isNight = altDeg < 2;
+        const isTwilight = altDeg >= 2 && altDeg < 18;
+        const kelvin = isNight ? 2800 : Math.round(2700 + Math.min(1, altDeg / 55) * 3300);
+        const shadowRatio = altDeg > 3 ? (1 / Math.tan(alt)).toFixed(2) + '×' : 'Night';
+
+        solarAltEl.textContent = `${altDeg.toFixed(1)}°`;
+        solarAzEl.textContent = `${azDeg.toFixed(0)}°`;
+        solarKelvinEl.textContent = `${kelvin}K`;
+        solarShadowEl.textContent = shadowRatio;
+
+        if (isNight) {
+          skyMat.map = skyCache.night;
+          scene.background.setHex(0x090e1a);
+          scene.fog.color.setHex(0x090e1a);
+          sunLight.color.setHex(0x60a5fa);
+          sunLight.intensity = 0.32;
+          hemiLight.intensity = 0.30;
+          renderer.toneMappingExposure = 1.24;
+          warmLights.forEach((w) => { w.light.intensity = w.baseIntensity * 1.85; });
+        } else if (isTwilight) {
+          skyMat.map = skyCache.twilight;
+          scene.background.setHex(0x1e293b);
+          scene.fog.color.setHex(0x283548);
+          sunLight.color.setHex(kelvinToHex(kelvin));
+          sunLight.intensity = 1.25;
+          hemiLight.intensity = 0.65;
+          renderer.toneMappingExposure = 1.15;
+          warmLights.forEach((w) => { w.light.intensity = w.baseIntensity * 1.15; });
+        } else {
+          skyMat.map = skyCache.day;
+          scene.background.setHex(0x8ec5ea);
+          scene.fog.color.setHex(0xc8dff0);
+          sunLight.color.setHex(kelvinToHex(kelvin));
+          sunLight.intensity = 1.35 + Math.sin(alt) * 0.45;
+          hemiLight.intensity = 0.92;
+          renderer.toneMappingExposure = 1.06;
+          warmLights.forEach((w) => { w.light.intensity = w.baseIntensity * 0.25; });
+        }
+        skyMat.needsUpdate = true;
+      }
+
+      function applyLighting(mode) {
+        currentLight = mode;
+        document.querySelectorAll('.light-btn').forEach((b) => {
+          b.classList.toggle('btn-active', b.dataset.light === mode);
+        });
+        const presetHour = mode === 'day' ? 10.5 : mode === 'twilight' ? 17.5 : 20.0;
+        solarSlider.value = String(presetHour);
+        applySolarPhysics(presetHour);
+      }
+
+      solarSlider.addEventListener('input', () => {
+        document.querySelectorAll('.light-btn').forEach((b) => b.classList.remove('btn-active'));
+        applySolarPhysics(parseFloat(solarSlider.value));
+      });
+
+      // =========================================================================
+      // 10. CRITICALLY DAMPED SPRING CAMERA + FIRST-PERSON PHYSICS WALKTHROUGH
       // =========================================================================
       const camState = {
-        theta: -0.62,      // azimuth
-        phi: 1.05,         // polar angle
-        radius: 86,
-        target: new THREE.Vector3(0, 10, 0),
-        goalTheta: -0.62,
-        goalPhi: 1.05,
-        goalRadius: 86,
-        goalTarget: new THREE.Vector3(0, 10, 0),
+        theta: -0.52,
+        phi: 0.88,
+        radius: 76,
+        target: new THREE.Vector3(0, 5, 0),
+        goalTheta: -0.52,
+        goalPhi: 0.88,
+        goalRadius: 76,
+        goalTarget: new THREE.Vector3(0, 5, 0),
+        velTheta: 0,
+        velPhi: 0,
+        velRadius: 0,
         autoRotate: false
       };
 
-      function setCameraGoalFromXYZ(x, y, z, tx = 0, ty = 10, tz = 0) {
+      // Critically damped spring step (ζ = 1.0, ω = 9.0 rad/s)
+      function springStep(val, vel, goal, dt, omega = 9.0) {
+        const f = 1 + 2 * dt * omega;
+        const oo = omega * omega;
+        const hoo = dt * oo;
+        const hhoo = dt * hoo;
+        const detInv = 1 / (f + hhoo);
+        const detX = f * val + dt * vel + hhoo * goal;
+        const detV = vel + hoo * (goal - val);
+        return [detX * detInv, detV * detInv];
+      }
+
+      function setCameraGoalFromXYZ(x, y, z, tx = 0, ty = 6, tz = 0) {
         const dx = x - tx;
         const dy = y - ty;
         const dz = z - tz;
-        const r = Math.max(18, Math.hypot(dx, dy, dz));
+        const r = Math.max(16, Math.hypot(dx, dy, dz));
         camState.goalRadius = r;
-        camState.goalPhi = Math.max(0.14, Math.min(Math.PI / 2 - 0.04, Math.acos(dy / r)));
+        camState.goalPhi = Math.max(0.06, Math.min(Math.PI / 2 - 0.04, Math.acos(dy / r)));
         camState.goalTheta = Math.atan2(dx, dz);
         camState.goalTarget.set(tx, ty, tz);
       }
 
       const CAM_PRESETS = {
-        iso:   { pos: [-50, 36, 58], target: [0, 10, 0] },
-        front: { pos: [0, 18, 76],   target: [0, 10, 0] },
-        right: { pos: [74, 22, 12],  target: [2, 10, 0] },
-        left:  { pos: [-74, 22, 12], target: [-2, 10, 0] },
-        rear:  { pos: [0, 20, -76],  target: [0, 10, 0] },
-        top:   { pos: [0, 86, 18],   target: [0, 8, 0] }
+        iso:   { pos: [-42, 46, 52], target: [0, 4, 0] },
+        plan:  { pos: [0, 82, 4],    target: [0, 3, 0] },
+        front: { pos: [0, 18, 76],   target: [0, 9, 0] },
+        right: { pos: [74, 22, 10],  target: [2, 9, 0] },
+        left:  { pos: [-74, 22, 10], target: [-2, 9, 0] },
+        rear:  { pos: [0, 20, -76],  target: [0, 9, 0] }
       };
 
-      // Pointer & Touch Orbit Controls
+      // First-Person Physics Walk State (Eye height 5'-6" = PLINTH_H + 5.5)
+      let walkMode = false;
+      const walkPos = new THREE.Vector3(5.5, PLINTH_H + 5.5, 22.0); // Start on Entry Verandah
+      let walkYaw = Math.PI; // Facing into Foyer (-Z)
+      let walkPitch = -0.05;
+      const walkKeys = { fwd: false, back: false, left: false, right: false };
+      const PLAYER_R = 0.72;
+
+      function collidesAt(nx, nz) {
+        for (let i = 0; i < colliders.length; i++) {
+          const c = colliders[i];
+          if (nx + PLAYER_R > c.minX && nx - PLAYER_R < c.maxX && nz + PLAYER_R > c.minZ && nz - PLAYER_R < c.maxZ) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      const btnWalk = document.getElementById('btn-walk');
+      const walkHud = document.getElementById('walk-hud');
+      const btnExitWalk = document.getElementById('btn-exit-walk');
+
+      function setWalkMode(active) {
+        walkMode = active;
+        btnWalk.classList.toggle('btn-active', walkMode);
+        walkHud.classList.toggle('hidden', !walkMode);
+        walkHud.classList.toggle('flex', walkMode);
+        container.classList.toggle('walk-mode', walkMode);
+        if (walkMode) {
+          camState.autoRotate = false;
+          btnRotate.classList.remove('btn-active');
+          dotRotate.className = 'w-2 h-2 rounded-full bg-slate-400';
+          if (currentMode !== 'ground-cut') applyFloorMode('ground-cut');
+          setDoorsOpen(true);
+          walkPos.set(5.5, PLINTH_H + 5.5, 21.8);
+          walkYaw = Math.PI;
+          walkPitch = -0.04;
+        }
+      }
+
+      btnWalk.addEventListener('click', () => setWalkMode(!walkMode));
+      btnExitWalk.addEventListener('click', () => setWalkMode(false));
+
+      window.addEventListener('keydown', (e) => {
+        if (!walkMode) return;
+        const k = e.key.toLowerCase();
+        if (k === 'w' || k === 'arrowup') walkKeys.fwd = true;
+        if (k === 's' || k === 'arrowdown') walkKeys.back = true;
+        if (k === 'a' || k === 'arrowleft') walkKeys.left = true;
+        if (k === 'd' || k === 'arrowright') walkKeys.right = true;
+        if (k === 'escape') setWalkMode(false);
+      });
+      window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || k === 'arrowup') walkKeys.fwd = false;
+        if (k === 's' || k === 'arrowdown') walkKeys.back = false;
+        if (k === 'a' || k === 'arrowleft') walkKeys.left = false;
+        if (k === 'd' || k === 'arrowright') walkKeys.right = false;
+      });
+      document.querySelectorAll('.walk-pad').forEach((btn) => {
+        const dir = btn.dataset.walk;
+        btn.addEventListener('pointerdown', () => { walkKeys[dir] = true; });
+        btn.addEventListener('pointerup', () => { walkKeys[dir] = false; });
+        btn.addEventListener('pointerleave', () => { walkKeys[dir] = false; });
+      });
+
+      // Door Swing Toggle
+      let doorsOpen = false;
+      const btnDoors = document.getElementById('btn-doors');
+      function setDoorsOpen(open) {
+        doorsOpen = open;
+        btnDoors.classList.toggle('btn-active', doorsOpen);
+      }
+      btnDoors.addEventListener('click', () => setDoorsOpen(!doorsOpen));
+
+      // Pointer & Touch Orbit / Look Controls
       let isDragging = false;
       let dragButton = 0;
       let prevX = 0;
@@ -1088,8 +1682,13 @@
         prevX = e.clientX;
         prevY = e.clientY;
 
+        if (walkMode) {
+          walkYaw -= dx * 0.005;
+          walkPitch = Math.max(-0.55, Math.min(0.55, walkPitch - dy * 0.004));
+          return;
+        }
+
         if (dragButton === 2 || e.shiftKey) {
-          // Pan
           const panScale = camState.goalRadius * 0.0014;
           const right = new THREE.Vector3();
           const up = new THREE.Vector3();
@@ -1098,9 +1697,8 @@
           camState.goalTarget.addScaledVector(up, dy * panScale);
           camState.goalTarget.y = Math.max(0, Math.min(35, camState.goalTarget.y));
         } else {
-          // Orbit 360
           camState.goalTheta -= dx * 0.0065;
-          camState.goalPhi = Math.max(0.12, Math.min(Math.PI / 2 - 0.03, camState.goalPhi - dy * 0.0065));
+          camState.goalPhi = Math.max(0.06, Math.min(Math.PI / 2 - 0.03, camState.goalPhi - dy * 0.0065));
         }
       });
 
@@ -1110,11 +1708,11 @@
       });
 
       container.addEventListener('wheel', (e) => {
+        if (walkMode) return;
         e.preventDefault();
-        camState.goalRadius = Math.max(20, Math.min(145, camState.goalRadius + e.deltaY * 0.06));
+        camState.goalRadius = Math.max(18, Math.min(145, camState.goalRadius + e.deltaY * 0.06));
       }, { passive: false });
 
-      // Pinch-to-zoom on touch screens
       container.addEventListener('touchstart', (e) => {
         if (e.touches.length === 2) {
           isDragging = false;
@@ -1126,31 +1724,34 @@
       }, { passive: true });
 
       container.addEventListener('touchmove', (e) => {
-        if (e.touches.length === 2) {
+        if (e.touches.length === 2 && !walkMode) {
           const dist = Math.hypot(
             e.touches[0].clientX - e.touches[1].clientX,
             e.touches[0].clientY - e.touches[1].clientY
           );
           const delta = pinchDist - dist;
           pinchDist = dist;
-          camState.goalRadius = Math.max(20, Math.min(145, camState.goalRadius + delta * 0.22));
+          camState.goalRadius = Math.max(18, Math.min(145, camState.goalRadius + delta * 0.22));
         }
       }, { passive: true });
 
       // =========================================================================
-      // 9. UI STATE, FLOOR MODES, LIGHTING MODES & 3D ROOM LABELS
+      // 11. UI STATE, FLOOR MODES, 3D ROOM LABELS & 16-PILLAR BADGES
       // =========================================================================
-      let currentMode = 'full';
-      let currentLight = 'twilight';
+      let currentMode = 'ground-cut';
       let showLabels = true;
       let targetFFY = 0;
+      let ffVelY = 0;
 
       const labelsLayer = document.getElementById('labels-layer');
       const labelNodes = [];
+      const colBadgeNodes = [];
 
       function buildRoomLabels() {
         labelsLayer.innerHTML = '';
         labelNodes.length = 0;
+        colBadgeNodes.length = 0;
+
         const activeRooms =
           currentMode === 'ground-cut' ? ROOMS.ground.map((r) => ({ ...r, floor: 'gf' })) :
           currentMode === 'first-cut' ? ROOMS.first.map((r) => ({ ...r, floor: 'ff' })) :
@@ -1159,8 +1760,8 @@
             ...ROOMS.first.map((r) => ({ ...r, floor: 'ff' }))
           ] :
           [
-            ROOMS.ground[7], // Glass Staircase
-            ROOMS.ground[5], // Foyer
+            ROOMS.ground[8], // Staircase Tower
+            ROOMS.ground[7], // Verandah
             ROOMS.first[0],  // Movie Room
             ROOMS.first[2],  // Pergola Lounge
             ROOMS.first[3],  // Outdoor Dining
@@ -1173,6 +1774,15 @@
           el.innerHTML = `${room.name}<span>${room.dims.split(' ')[0]}</span>`;
           labelsLayer.appendChild(el);
           labelNodes.push({ el, room });
+        });
+
+        PILLARS_16.forEach((p) => {
+          const el = document.createElement('div');
+          el.className = 'col-badge';
+          el.textContent = p.id;
+          el.style.display = columnsGroup.visible ? 'block' : 'none';
+          labelsLayer.appendChild(el);
+          colBadgeNodes.push({ el, p });
         });
       }
 
@@ -1202,52 +1812,18 @@
         buildRoomLabels();
       }
 
-      function applyLighting(mode) {
-        currentLight = mode;
-        updateSkyEnvironment(mode);
-        document.querySelectorAll('.light-btn').forEach((b) => {
-          b.classList.toggle('btn-active', b.dataset.light === mode);
-        });
-
-        if (mode === 'twilight') {
-          scene.background.setHex(0x1e293b);
-          scene.fog.color.setHex(0x1e293b);
-          sunLight.color.setHex(0xffc994);
-          sunLight.intensity = 1.35;
-          sunLight.position.set(-48, 42, 46);
-          hemiLight.intensity = 0.65;
-          renderer.toneMappingExposure = 1.15;
-          warmLights.forEach((w) => { w.light.intensity = w.baseIntensity * 1.1; });
-        } else if (mode === 'day') {
-          scene.background.setHex(0x8ec5ea);
-          scene.fog.color.setHex(0x8ec5ea);
-          sunLight.color.setHex(0xfffbeb);
-          sunLight.intensity = 1.75;
-          sunLight.position.set(-36, 75, 42);
-          hemiLight.intensity = 0.95;
-          renderer.toneMappingExposure = 1.05;
-          warmLights.forEach((w) => { w.light.intensity = w.baseIntensity * 0.2; });
-        } else if (mode === 'night') {
-          scene.background.setHex(0x090e1a);
-          scene.fog.color.setHex(0x090e1a);
-          sunLight.color.setHex(0x60a5fa);
-          sunLight.intensity = 0.35;
-          sunLight.position.set(40, 48, -35);
-          hemiLight.intensity = 0.28;
-          renderer.toneMappingExposure = 1.25;
-          warmLights.forEach((w) => { w.light.intensity = w.baseIntensity * 1.85; });
-        }
-      }
-
-      // Wire up Mode, Light & Camera Preset buttons
       document.querySelectorAll('.mode-btn').forEach((btn) => {
-        btn.addEventListener('click', () => applyFloorMode(btn.dataset.mode));
+        btn.addEventListener('click', () => {
+          if (walkMode && btn.dataset.mode !== 'ground-cut') setWalkMode(false);
+          applyFloorMode(btn.dataset.mode);
+        });
       });
       document.querySelectorAll('.light-btn').forEach((btn) => {
         btn.addEventListener('click', () => applyLighting(btn.dataset.light));
       });
       document.querySelectorAll('.cam-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
+          if (walkMode) setWalkMode(false);
           document.querySelectorAll('.cam-btn').forEach((b) => b.classList.remove('btn-active'));
           btn.classList.add('btn-active');
           const p = CAM_PRESETS[btn.dataset.cam];
@@ -1255,10 +1831,10 @@
         });
       });
 
-      // Top quick toggles
       const btnRotate = document.getElementById('btn-autorotate');
       const dotRotate = document.getElementById('dot-rotate');
       btnRotate.addEventListener('click', () => {
+        if (walkMode) setWalkMode(false);
         camState.autoRotate = !camState.autoRotate;
         btnRotate.classList.toggle('btn-active', camState.autoRotate);
         dotRotate.className = camState.autoRotate ? 'w-2 h-2 rounded-full bg-white animate-pulse' : 'w-2 h-2 rounded-full bg-slate-400';
@@ -1275,10 +1851,12 @@
       btnColumns.addEventListener('click', () => {
         columnsGroup.visible = !columnsGroup.visible;
         btnColumns.classList.toggle('btn-active', columnsGroup.visible);
+        colBadgeNodes.forEach(({ el }) => { el.style.display = columnsGroup.visible ? 'block' : 'none'; });
       });
 
-      // Room Directory Drawer
+      // Drawers (Rooms + Physics & Math)
       const roomPanel = document.getElementById('room-panel');
+      const mathPanel = document.getElementById('math-panel');
       const roomList = document.getElementById('room-list');
       const tabGF = document.getElementById('tab-gf');
       const tabFF = document.getElementById('tab-ff');
@@ -1287,12 +1865,21 @@
       const toastDims = document.getElementById('toast-dims');
 
       let panelOpen = false;
+      let mathOpen = false;
       function setPanelOpen(open) {
         panelOpen = open;
         roomPanel.style.transform = open ? 'translateX(0)' : 'translateX(120%)';
       }
+      function setMathOpen(open) {
+        mathOpen = open;
+        mathPanel.style.transform = open ? 'translateX(0)' : 'translateX(-120%)';
+        document.getElementById('btn-math-toggle').classList.toggle('btn-active', open);
+      }
+
       document.getElementById('btn-panel-toggle').addEventListener('click', () => setPanelOpen(!panelOpen));
       document.getElementById('btn-panel-close').addEventListener('click', () => setPanelOpen(false));
+      document.getElementById('btn-math-toggle').addEventListener('click', () => setMathOpen(!mathOpen));
+      document.getElementById('btn-math-close').addEventListener('click', () => setMathOpen(false));
       document.getElementById('toast-close').addEventListener('click', () => toast.classList.add('hidden'));
 
       function renderRoomList(floorKey) {
@@ -1313,6 +1900,7 @@
             <div class="text-[10px] text-slate-400 mt-0.5">${r.extra}</div>
           `;
           btn.addEventListener('click', () => {
+            if (walkMode) setWalkMode(false);
             if (floorKey === 'ground' && currentMode !== 'ground-cut') applyFloorMode('ground-cut');
             if (floorKey === 'first' && currentMode !== 'first-cut') applyFloorMode('first-cut');
             setCameraGoalFromXYZ(r.cam[0], r.cam[1], r.cam[2], r.x, r.y, r.z);
@@ -1329,15 +1917,16 @@
       tabFF.addEventListener('click', () => renderRoomList('first'));
       renderRoomList('ground');
 
-      // Initialize default view
-      setCameraGoalFromXYZ(-50, 36, 58, 0, 10, 0);
-      applyFloorMode('full');
-      applyLighting('twilight');
+      // Initialize directly on the Updated Ground Floor 3D Plan in bright realistic Daylight
+      setCameraGoalFromXYZ(-42, 46, 52, 0, 4, 0);
+      applyFloorMode('ground-cut');
+      applyLighting('day');
 
       // =========================================================================
-      // 10. ANIMATION LOOP & RESIZE
+      // 12. REAL-TIME PHYSICS ANIMATION LOOP & RESIZE
       // =========================================================================
       const projVec = new THREE.Vector3();
+      const clock = new THREE.Clock();
 
       function updateLabels() {
         if (!showLabels) return;
@@ -1347,40 +1936,89 @@
           const yOffset = room.floor === 'ff' ? firstFloorGroup.position.y : 0;
           projVec.set(room.x, room.y + yOffset + 2.5, room.z);
           projVec.project(camera);
-          if (projVec.z > 1) {
+          if (projVec.z > 1 || walkMode) {
             el.style.opacity = '0';
           } else {
             const sx = (projVec.x * 0.5 + 0.5) * w;
             const sy = (-projVec.y * 0.5 + 0.5) * h;
             el.style.left = `${sx}px`;
             el.style.top = `${sy}px`;
-            el.style.opacity = (sx > 40 && sx < w - 40 && sy > 58 && sy < h - 96) ? '1' : '0';
+            el.style.opacity = (sx > 40 && sx < w - 40 && sy > 56 && sy < h - 94) ? '1' : '0';
           }
         });
+
+        if (columnsGroup.visible) {
+          colBadgeNodes.forEach(({ el, p }) => {
+            projVec.set(p.x, GF_TOP + 1.2, p.z);
+            projVec.project(camera);
+            if (projVec.z > 1) {
+              el.style.opacity = '0';
+            } else {
+              const sx = (projVec.x * 0.5 + 0.5) * w;
+              const sy = (-projVec.y * 0.5 + 0.5) * h;
+              el.style.left = `${sx}px`;
+              el.style.top = `${sy}px`;
+              el.style.opacity = (sx > 24 && sx < w - 24 && sy > 52 && sy < h - 90) ? '1' : '0';
+            }
+          });
+        }
       }
 
       function animate() {
         requestAnimationFrame(animate);
+        const dt = Math.min(0.05, clock.getDelta());
 
-        if (camState.autoRotate && !isDragging) {
-          camState.goalTheta += 0.005;
+        // Damped spring physics for all hinged doors
+        for (let i = 0; i < hingedDoors.length; i++) {
+          const d = hingedDoors[i];
+          const goal = doorsOpen ? d.openRot : d.closedRot;
+          [d.angle, d.vel] = springStep(d.angle, d.vel, goal, dt, 7.5);
+          d.pivot.rotation.y = d.angle;
         }
 
-        // Smooth camera damping
-        camState.theta += (camState.goalTheta - camState.theta) * 0.1;
-        camState.phi += (camState.goalPhi - camState.phi) * 0.1;
-        camState.radius += (camState.goalRadius - camState.radius) * 0.1;
-        camState.target.lerp(camState.goalTarget, 0.1);
+        if (walkMode) {
+          // First-Person Physics Movement with AABB Wall Collision & Sliding
+          const speed = 10.5 * dt;
+          let mx = 0, mz = 0;
+          const sinY = Math.sin(walkYaw);
+          const cosY = Math.cos(walkYaw);
+          if (walkKeys.fwd)   { mx += sinY * speed; mz += cosY * speed; }
+          if (walkKeys.back)  { mx -= sinY * speed; mz -= cosY * speed; }
+          if (walkKeys.left)  { mx += cosY * speed; mz -= sinY * speed; }
+          if (walkKeys.right) { mx -= cosY * speed; mz += sinY * speed; }
 
-        camera.position.set(
-          camState.target.x + camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta),
-          camState.target.y + camState.radius * Math.cos(camState.phi),
-          camState.target.z + camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta)
-        );
-        camera.lookAt(camState.target);
+          const tryX = walkPos.x + mx;
+          if (!collidesAt(tryX, walkPos.z)) walkPos.x = Math.max(-22, Math.min(22, tryX));
+          const tryZ = walkPos.z + mz;
+          if (!collidesAt(walkPos.x, tryZ)) walkPos.z = Math.max(-29, Math.min(29, tryZ));
 
-        // Smooth Exploded Floor animation
-        firstFloorGroup.position.y += (targetFFY - firstFloorGroup.position.y) * 0.1;
+          camera.position.copy(walkPos);
+          const lookTarget = new THREE.Vector3(
+            walkPos.x + Math.sin(walkYaw) * Math.cos(walkPitch) * 10,
+            walkPos.y + Math.sin(walkPitch) * 10,
+            walkPos.z + Math.cos(walkYaw) * Math.cos(walkPitch) * 10
+          );
+          camera.lookAt(lookTarget);
+        } else {
+          if (camState.autoRotate && !isDragging) {
+            camState.goalTheta += 0.32 * dt;
+          }
+
+          [camState.theta, camState.velTheta] = springStep(camState.theta, camState.velTheta, camState.goalTheta, dt, 8.5);
+          [camState.phi, camState.velPhi] = springStep(camState.phi, camState.velPhi, camState.goalPhi, dt, 8.5);
+          [camState.radius, camState.velRadius] = springStep(camState.radius, camState.velRadius, camState.goalRadius, dt, 8.5);
+          camState.target.lerp(camState.goalTarget, 1 - Math.exp(-8.5 * dt));
+
+          camera.position.set(
+            camState.target.x + camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta),
+            camState.target.y + camState.radius * Math.cos(camState.phi),
+            camState.target.z + camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta)
+          );
+          camera.lookAt(camState.target);
+        }
+
+        // Critically damped Exploded Floor motion
+        [firstFloorGroup.position.y, ffVelY] = springStep(firstFloorGroup.position.y, ffVelY, targetFFY, dt, 7.0);
 
         renderer.render(scene, camera);
         updateLabels();
